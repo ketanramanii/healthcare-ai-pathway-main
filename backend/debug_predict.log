@@ -1,0 +1,129 @@
+{"inputs": {"Pregnancies": 0, "weight_kg": 68, "family_history": "no", "Insulin": 79, "BloodPressure": 66, "Age": 29, "height_cm": 175, "Glucose": 85, "SkinThickness": 20}}
+{"inputs": {"Pregnancies": 0, "weight_kg": 68, "family_history": "no", "Insulin": 79, "BloodPressure": 66, "Age": 29, "height_cm": 175, "Glucose": 85, "SkinThickness": 20}}
+{"inputs": {"height_cm": 175, "weight_kg": 68, "Pregnancies": 0, "Glucose": 85, "BloodPressure": 66, "SkinThickness": 20, "Insulin": 79, "family_history": "no", "Age": 29}}
+{"inputs": {"height_cm": 175, "weight_kg": 68, "Pregnancies": 0, "Glucose": 85, "BloodPressure": 66, "SkinThickness": 20, "Insulin": 79, "family_history": "no", "Age": 29}}
+{"inputs": {"height_cm": 175, "weight_kg": 68, "Pregnancies": 0, "Glucose": 85, "BloodPressure": 66, "SkinThickness": 20, "Insulin": 79, "family_history": "no", "Age": 29}}
+{"inputs": {"height_cm": 175, "weight_kg": 68, "Pregnancies": 0, "Glucose": 85, "BloodPressure": 66, "SkinThickness": 20, "Insulin": 79, "family_history": "no", "Age": 29}}
+{"inputs": {"height_cm": 175, "weight_kg": 62, "Pregnancies": 0, "Glucose": 120, "BloodPressure": 60, "SkinThickness": 20, "Insulin": 70, "family_history": "no", "Age": 52}}
+{"inputs": {"height_cm": 175, "weight_kg": 68, "Pregnancies": 0, "Glucose": 68, "BloodPressure": 70, "SkinThickness": 20, "Insulin": 79, "family_history": "no", "Age": 29}}
+{"inputs": {"height_cm": 175, "weight_kg": 68, "Pregnancies": 0, "Glucose": 100, "BloodPressure": 20, "SkinThickness": 20, "Insulin": 68, "family_history": "no", "Age": 29}}
+{"inputs": {"height_cm": 175, "weight_kg": 60, "Pregnancies": 0, "Glucose": 100, "BloodPressure": 62, "SkinThickness": 20, "Insulin": 0, "family_history": "no", "Age": 29}}
+{"inputs": {"height_cm": 175, "weight_kg": 60, "Pregnancies": 0, "Glucose": 100, "BloodPressure": 62, "SkinThickness": 20, "Insulin": 0, "family_history": "no", "Age": 29}}
+{"inputs": {"height_cm": 175, "weight_kg": 68, "Pregnancies": 0, "Glucose": 100, "BloodPressure": 70, "SkinThickness": 20, "Insulin": 0, "family_history": "yes", "Age": 28}}
+{"inputs": {"height_cm": 175, "weight_kg": 68, "Pregnancies": 0, "Glucose": 100, "BloodPressure": 70, "SkinThickness": 20, "Insulin": 0, "family_history": "yes", "Age": 28}}
+{"inputs": {"height_cm": 165, "weight_kg": 70, "Pregnancies": 0, "Glucose": 100, "BloodPressure": 29, "SkinThickness": 20, "Insulin": 68, "family_history": "no", "Age": 29}}
+{"inputs": {"height_cm": 165, "weight_kg": 70, "Pregnancies": 0, "Glucose": 100, "BloodPressure": 29, "SkinThickness": 20, "Insulin": 68, "family_history": "no", "Age": 29}}
+{"inputs": {"height_cm": 165, "weight_kg": 68, "Pregnancies": 3, "Glucose": 120, "BloodPressure": 68, "SkinThickness": 20, "Insulin": 29, "family_history": "no", "Age": 29}}
+{"inputs": {"height_cm": 175, "weight_kg": 68, "Pregnancies": 0, "Glucose": 120, "BloodPressure": 123, "SkinThickness": 20, "Insulin": 68, "family_history": "no", "Age": 28}}
+{"inputs": {"height_cm": 175, "weight_kg": 68, "Pregnancies": 0, "Glucose": 120, "BloodPressure": 123, "SkinThickness": 20, "Insulin": 68, "family_history": "no", "Age": 28}}
+{"inputs": {"height_cm": 175, "weight_kg": 68, "Pregnancies": 0, "Glucose": 120, "BloodPressure": 123, "SkinThickness": 20, "Insulin": 68, "family_history": "no", "Age": 28}}
+{"inputs": {"height_cm": 175, "weight_kg": 68, "Pregnancies": 0, "Glucose": 120, "BloodPressure": 123, "SkinThickness": 20, "Insulin": 68, "family_history": "no", "Age": 28}}
+{"inputs": {"height_cm": 175, "weight_kg": 68, "Pregnancies": 0, "Glucose": 120, "BloodPressure": 123, "SkinThickness": 20, "Insulin": 68, "family_history": "no", "Age": 28}}
+{"inputs": {"height_cm": 175, "weight_kg": 68, "Pregnancies": 0, "Glucose": 120, "BloodPressure": 123, "SkinThickness": 20, "Insulin": 68, "family_history": "no", "Age": 28}}
+{"inputs": {"height_cm": 170, "weight_kg": 68, "Pregnancies": 3, "Glucose": 100, "BloodPressure": 120, "SkinThickness": 20, "Insulin": 0, "family_history": "no", "Age": 29}}
+{"inputs": {"height_cm": 170, "weight_kg": 68, "Pregnancies": 3, "Glucose": 100, "BloodPressure": 120, "SkinThickness": 20, "Insulin": 0, "family_history": "no", "Age": 29}}
+{"inputs": {"height_cm": 157, "weight_kg": 56, "Pregnancies": 0, "Glucose": 150, "BloodPressure": 100, "SkinThickness": 20, "Insulin": 811, "family_history": "yes", "Age": 21}}
+{"inputs": {"height_cm": 157, "weight_kg": 56, "Pregnancies": 0, "Glucose": 150, "BloodPressure": 100, "SkinThickness": 20, "Insulin": 811, "family_history": "yes", "Age": 21}}
+{"inputs": {"height_cm": 157, "weight_kg": 56, "Pregnancies": 0, "Glucose": 150, "BloodPressure": 100, "SkinThickness": 20, "Insulin": 811, "family_history": "yes", "Age": 21}}
+{"inputs": {"height_cm": 157, "weight_kg": 56, "Pregnancies": 0, "Glucose": 150, "BloodPressure": 100, "SkinThickness": 20, "Insulin": 811, "family_history": "yes", "Age": 21}}
+{"inputs": {"height_cm": 170, "weight_kg": 70, "Pregnancies": 8, "Glucose": 183, "BloodPressure": 64, "SkinThickness": 0, "Insulin": 0, "family_history": "yes", "Age": 32}}
+{"inputs": {"height_cm": 170, "weight_kg": 70, "Pregnancies": 8, "Glucose": 183, "BloodPressure": 64, "SkinThickness": 0, "Insulin": 0, "family_history": "yes", "Age": 32}}
+{"model": "heart", "inputs": {"age": 52, "sex": 0, "cp": 0, "trestbps": 130, "chol": 210, "fbs": 0, "restecg": 0, "thalach": 165, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}}
+{"model": "heart", "inputs": {"age": 52, "sex": 0, "cp": 0, "trestbps": 130, "chol": 210, "fbs": 0, "restecg": 0, "thalach": 165, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}}
+{"model": "diabetes", "inputs": {"height_cm": 168, "weight_kg": 72, "Pregnancies": 2, "Glucose": 118.2, "BloodPressure": 72.3, "SkinThickness": 22.8, "Insulin": 85.4, "family_history": "yes", "Age": 34}}
+{"model": "diabetes", "inputs": {"height_cm": 168, "weight_kg": 72, "Pregnancies": 2, "Glucose": 118.5, "BloodPressure": 72.3, "SkinThickness": 22.8, "Insulin": 58.4, "family_history": "yes", "Age": 34}}
+{"model": "diabetes", "user_name": "John Doe", "inputs": {"Pregnancies": 2, "Glucose": 120, "BloodPressure": 70, "SkinThickness": 25, "Insulin": 100, "BMI": 28.5, "DiabetesPedigreeFunction": 0.5, "Age": 45}}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anita"}
+{"model": "diabetes", "inputs": {"height_cm": 164, "weight_kg": 65, "Pregnancies": 5, "Glucose": 120, "BloodPressure": 105, "SkinThickness": 70, "Insulin": 757, "family_history": "yes", "Age": 45}, "user_name": "mahi"}
+{"model": "diabetes", "inputs": {"height_cm": 164, "weight_kg": 65, "Pregnancies": 5, "Glucose": 120, "BloodPressure": 105, "SkinThickness": 70, "Insulin": 757, "family_history": "yes", "Age": 45}, "user_name": "mahi"}
+{"model": "heart", "inputs": {"age": 21, "sex": 1, "cp": 0, "trestbps": 130, "chol": 250, "fbs": 0, "restecg": 0, "thalach": 150, "exang": 0, "oldpeak": 1.2, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anas"}
+{"model": "heart", "inputs": {"age": 21, "sex": 1, "cp": 0, "trestbps": 130, "chol": 250, "fbs": 0, "restecg": 0, "thalach": 150, "exang": 0, "oldpeak": 1.2, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anas"}
+{"model": "heart", "inputs": {"age": 27, "sex": 1, "cp": 0, "trestbps": 130, "chol": 250, "fbs": 0, "restecg": 0, "thalach": 150, "exang": 0, "oldpeak": 1.2, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anas"}
+{"model": "heart", "inputs": {"age": 27, "sex": 1, "cp": 0, "trestbps": 130, "chol": 250, "fbs": 0, "restecg": 0, "thalach": 150, "exang": 0, "oldpeak": 1.2, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anas"}
+{"model": "heart", "inputs": {"age": 52, "sex": 1, "cp": 0, "trestbps": 130, "chol": 250, "fbs": 0, "restecg": 0, "thalach": 130, "exang": 0, "oldpeak": 1.2, "slope": 0, "ca": 0, "thal": 1}, "user_name": "na"}
+{"model": "heart", "inputs": {"age": 35, "sex": 1, "cp": 0, "trestbps": 190, "chol": 250, "fbs": 0, "restecg": 0, "thalach": 190, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "kuh"}
+{"model": "heart", "inputs": {"age": 35, "sex": 1, "cp": 0, "trestbps": 190, "chol": 250, "fbs": 0, "restecg": 0, "thalach": 190, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "kuh"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 3, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "kuh"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 3, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "kuh"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 3, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "kuh"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 3, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "kuh"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 0, "trestbps": 135, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 150, "exang": 0, "oldpeak": 1.2, "slope": 0, "ca": 0, "thal": 1}, "user_name": "kuh"}
+{"model": "diabetes", "inputs": {"height_cm": 169, "weight_kg": 70, "Pregnancies": 2, "Glucose": 150, "BloodPressure": 120, "SkinThickness": 52, "Insulin": 754, "family_history": "no", "Age": 25}, "user_name": "ljhui"}
+{"model": "diabetes", "inputs": {"height_cm": 169, "weight_kg": 70, "Pregnancies": 2, "Glucose": 150, "BloodPressure": 120, "SkinThickness": 52, "Insulin": 754, "family_history": "no", "Age": 25}, "user_name": "ljhui"}
+{"model": "diabetes", "inputs": {"height_cm": 169, "weight_kg": 70, "Pregnancies": 2, "Glucose": 150, "BloodPressure": 100, "SkinThickness": 30, "Insulin": 150, "family_history": "no", "Age": 25}, "user_name": "ljhui"}
+{"model": "diabetes", "inputs": {"height_cm": 175, "weight_kg": 70, "Pregnancies": 0, "Glucose": 95, "BloodPressure": 75, "SkinThickness": 20, "Insulin": 50, "family_history": "no", "Age": 28}, "user_name": "anas"}
+{"model": "heart", "inputs": {"age": 52, "sex": 1, "cp": 0, "trestbps": 130, "chol": 210, "fbs": 0, "restecg": 0, "thalach": 165, "exang": 0, "oldpeak": 1.2, "slope": 1, "ca": 1, "thal": 1}, "user_name": "anas"}
+{"model": "diabetes", "inputs": {"height_cm": 175, "weight_kg": 70, "Pregnancies": 0, "Glucose": 95, "BloodPressure": 75, "SkinThickness": 20, "Insulin": 50, "family_history": "no", "Age": 28}, "user_name": "anas"}
+{"model": "heart", "inputs": {"age": 35, "sex": 0, "cp": 3, "trestbps": 98, "chol": 156, "fbs": 0, "restecg": 0, "thalach": 100, "exang": 0, "oldpeak": 1, "slope": 0, "ca": 0, "thal": 1}, "user_name": "anas"}
+{"model": "heart", "inputs": {"age": 65, "sex": 1, "cp": 2, "trestbps": 150, "chol": 280, "fbs": 1, "restecg": 1, "thalach": 130, "exang": 1, "oldpeak": 3.5, "slope": 2, "ca": 2, "thal": 1}, "user_name": "anas"}
+{"model": "diabetes", "inputs": {"height_cm": 168, "weight_kg": 68, "Pregnancies": 2, "Glucose": 120, "BloodPressure": 78, "SkinThickness": 20, "Insulin": 120, "family_history": "no", "Age": 35}, "user_name": "ne"}
+{"model": "heart", "inputs": {"age": 58, "sex": 0, "cp": 0, "trestbps": 130, "chol": 165, "fbs": 0, "restecg": 0, "thalach": 150, "exang": 0, "oldpeak": 1.2, "slope": 0, "ca": 0, "thal": 1}, "user_name": "ne"}
+{"model": "diabetes", "user_name": "John Doe (Low Risk)", "inputs": {"Pregnancies": 1, "Glucose": 95, "BloodPressure": 70, "SkinThickness": 20, "Insulin": 80, "BMI": 25.0, "DiabetesPedigreeFunction": 0.3, "Age": 30}}
+{"model": "diabetes", "user_name": "Robert Johnson (Moderate Risk)", "inputs": {"Pregnancies": 2, "Glucose": 130, "BloodPressure": 85, "SkinThickness": 28, "Insulin": 150, "BMI": 29.0, "DiabetesPedigreeFunction": 0.5, "Age": 45}}
+{"model": "diabetes", "user_name": "Jane Smith (High Risk)", "inputs": {"Pregnancies": 5, "Glucose": 180, "BloodPressure": 100, "SkinThickness": 35, "Insulin": 250, "BMI": 35.5, "DiabetesPedigreeFunction": 0.8, "Age": 55}}
+{"model": "diabetes", "user_name": "Sarah Miller (Using Height/Weight)", "inputs": {"Pregnancies": 2, "Glucose": 115, "BloodPressure": 80, "SkinThickness": 25, "Insulin": 100, "height_cm": 165, "weight_kg": 68, "DiabetesPedigreeFunction": 0.4, "Age": 40}}
+{"model": "heart", "user_name": "Michael Brown (Low Risk)", "inputs": {"age": 35, "sex": 1, "cp": 0, "trestbps": 120, "chol": 200, "fbs": 0, "restecg": 0, "thalach": 140, "exang": 0, "oldpeak": 0.5, "slope": 1, "ca": 0, "thal": 2}}
+{"model": "heart", "user_name": "William Wilson (Moderate Risk)", "inputs": {"age": 50, "sex": 1, "cp": 1, "trestbps": 135, "chol": 250, "fbs": 0, "restecg": 1, "thalach": 120, "exang": 1, "oldpeak": 2.0, "slope": 1, "ca": 1, "thal": 2}}
+{"model": "heart", "user_name": "Patricia Davis (High Risk)", "inputs": {"age": 65, "sex": 0, "cp": 3, "trestbps": 160, "chol": 320, "fbs": 1, "restecg": 2, "thalach": 90, "exang": 1, "oldpeak": 4.5, "slope": 2, "ca": 2, "thal": 3}}
+{"model": "diabetes", "user_name": "John Doe (Low Risk)", "inputs": {"Pregnancies": 1, "Glucose": 95, "BloodPressure": 70, "SkinThickness": 20, "Insulin": 80, "BMI": 25.0, "DiabetesPedigreeFunction": 0.3, "Age": 30}}
+{"model": "diabetes", "user_name": "Robert Johnson (Moderate Risk)", "inputs": {"Pregnancies": 2, "Glucose": 130, "BloodPressure": 85, "SkinThickness": 28, "Insulin": 150, "BMI": 29.0, "DiabetesPedigreeFunction": 0.5, "Age": 45}}
+{"model": "diabetes", "user_name": "Jane Smith (High Risk)", "inputs": {"Pregnancies": 5, "Glucose": 180, "BloodPressure": 100, "SkinThickness": 35, "Insulin": 250, "BMI": 35.5, "DiabetesPedigreeFunction": 0.8, "Age": 55}}
+{"model": "diabetes", "user_name": "Sarah Miller (Using Height/Weight)", "inputs": {"Pregnancies": 2, "Glucose": 115, "BloodPressure": 80, "SkinThickness": 25, "Insulin": 100, "height_cm": 165, "weight_kg": 68, "DiabetesPedigreeFunction": 0.4, "Age": 40}}
+{"model": "heart", "user_name": "Michael Brown (Low Risk)", "inputs": {"age": 35, "sex": 1, "cp": 0, "trestbps": 120, "chol": 200, "fbs": 0, "restecg": 0, "thalach": 140, "exang": 0, "oldpeak": 0.5, "slope": 1, "ca": 0, "thal": 2}}
+{"model": "heart", "user_name": "William Wilson (Moderate Risk)", "inputs": {"age": 50, "sex": 1, "cp": 1, "trestbps": 135, "chol": 250, "fbs": 0, "restecg": 1, "thalach": 120, "exang": 1, "oldpeak": 2.0, "slope": 1, "ca": 1, "thal": 2}}
+{"model": "heart", "user_name": "Patricia Davis (High Risk)", "inputs": {"age": 65, "sex": 0, "cp": 3, "trestbps": 160, "chol": 320, "fbs": 1, "restecg": 2, "thalach": 90, "exang": 1, "oldpeak": 4.5, "slope": 2, "ca": 2, "thal": 3}}
+{"model": "heart", "inputs": {"age": 50, "sex": 1, "cp": 1, "trestbps": 135, "chol": 250, "fbs": 0, "restecg": 1, "thalach": 120, "exang": 1, "oldpeak": 2, "slope": 1, "ca": 1, "thal": 2}, "user_name": "anas"}
+{"model": "diabetes", "inputs": {"height_cm": 162, "weight_kg": 53.3, "Pregnancies": 5, "Glucose": 180, "BloodPressure": 100, "SkinThickness": 35, "Insulin": 250, "family_history": "yes", "Age": 55}, "user_name": "anas"}
+{"model": "diabetes", "inputs": {"height_cm": 169, "weight_kg": 83.9, "Pregnancies": 2, "Glucose": 130, "BloodPressure": 85, "SkinThickness": 28, "Insulin": 150, "family_history": "no", "Age": 45}, "user_name": "anas"}
+{"model": "diabetes", "inputs": {"height_cm": 169, "weight_kg": 83.9, "Pregnancies": 2, "Glucose": 130, "BloodPressure": 85, "SkinThickness": 28, "Insulin": 150, "family_history": "yes", "Age": 45}, "user_name": "anas"}
+{"model": "diabetes", "inputs": {"height_cm": 169, "weight_kg": 83.9, "Pregnancies": 2, "Glucose": 130, "BloodPressure": 84.999, "SkinThickness": 28, "Insulin": 149.998, "family_history": "yes", "Age": 55}, "user_name": "anas"}
+{"model": "diabetes", "inputs": {"height_cm": 169, "weight_kg": 110, "Pregnancies": 5, "Glucose": 280, "BloodPressure": 130.019, "SkinThickness": 27.998, "Insulin": 149.998, "family_history": "no", "Age": 28}, "user_name": "anas"}
+{"model": "diabetes", "inputs": {"height_cm": 169, "weight_kg": 110, "Pregnancies": 5, "Glucose": 50, "BloodPressure": 100, "SkinThickness": 27.998, "Insulin": 149.998, "family_history": "no", "Age": 28}, "user_name": "anas"}
+{"model": "heart", "inputs": {"age": 60, "sex": 1, "cp": 3, "trestbps": 98, "chol": 75, "fbs": 0, "restecg": 1, "thalach": 70, "exang": 0, "oldpeak": 35, "slope": 0, "ca": 100, "thal": 1}, "user_name": "ss"}
+{"model": "diabetes", "inputs": {"Glucose": 120, "BMI": 25.5, "Age": 45, "Pregnancies": 2}, "user_name": "TestUser"}
+{"model": "diabetes", "inputs": {"Glucose": 100, "BMI": 26, "Age": 36, "Pregnancies": 0}, "user_name": "anas"}
+{"model": "diabetes", "inputs": {"Glucose": 135, "BMI": 22, "Age": 36, "Pregnancies": 0}, "user_name": "anas"}
+{"model": "diabetes", "inputs": {"Glucose": 180, "BMI": 38.5, "Age": 52, "Pregnancies": 7}, "user_name": "anas"}
+{"model": "diabetes", "inputs": {"Glucose": 180, "BMI": 38.5, "Age": 52, "Pregnancies": 7}, "user_name": "anas"}
+{"model": "diabetes", "inputs": {"Glucose": 180, "BMI": 38.5, "Age": 52, "Pregnancies": 7}, "user_name": "ud2i"}
+{"model": "diabetes", "inputs": {"Glucose": 189, "BMI": 37.3, "Age": 52, "Pregnancies": 7}, "user_name": "ud2i"}
+{"model": "diabetes", "inputs": {"Glucose": 189, "BMI": 37.3, "Age": 52, "Pregnancies": 7}, "user_name": "TestHighRisk"}
+{"model": "diabetes", "inputs": {"Glucose": 180, "BMI": 38.5, "Age": 52, "Pregnancies": 7}, "user_name": "ud2i"}
+{"model": "diabetes", "inputs": {"Glucose": 180, "BMI": 39, "Age": 55, "Pregnancies": 0}, "user_name": "kjn"}
+{"model": "diabetes", "inputs": {"Glucose": 180, "BMI": 39, "Age": 55, "Pregnancies": 5}, "user_name": "kjn"}
+{"model": "diabetes", "inputs": {"Glucose": 180, "BMI": 39, "Age": 55, "Pregnancies": 10}, "user_name": "kjn"}
+{"model": "diabetes", "inputs": {"Glucose": 189, "BMI": 37.3, "Age": 52, "Pregnancies": 7}, "user_name": "TestHighRisk"}
+{"model": "diabetes", "inputs": {"Glucose": 189, "BMI": 37.3, "Age": 52, "Pregnancies": 7}, "user_name": "TestHighRisk"}
+{"model": "diabetes", "inputs": {"Glucose": 180, "BMI": 38, "Age": 52, "Pregnancies": 7}, "user_name": "kjn"}
+{"model": "diabetes", "inputs": {"Glucose": 140, "BMI": 25, "Age": 39, "Pregnancies": 3}, "user_name": "ss"}
+{"model": "diabetes", "inputs": {"Glucose": 180, "BMI": 25, "Age": 36, "Pregnancies": 4}, "user_name": "anas"}
+{"model": "diabetes", "inputs": {"Glucose": 140, "BMI": 24, "Age": 52, "Pregnancies": 3}, "user_name": "ke"}
+{"model": "diabetes", "inputs": {"Glucose": 140, "BMI": 24, "Age": 52, "Pregnancies": 2}, "user_name": "jehd"}
+{"model": "diabetes", "inputs": {"Glucose": 140, "BMI": 24, "Age": 52, "Pregnancies": 3}, "user_name": "ng"}
+{"model": "diabetes", "inputs": {"Glucose": 150, "BMI": 24, "Age": 25, "Pregnancies": 0}, "user_name": "nehal "}
+{"model": "diabetes", "inputs": {"Glucose": 140, "BMI": 24, "Age": 52, "Pregnancies": 4}, "user_name": "nehal "}
+{"model": "diabetes", "inputs": {"Glucose": 140, "BMI": 24, "Age": 52, "Pregnancies": 0}, "user_name": "nehal "}
+{"model": "diabetes", "inputs": {"Glucose": 140, "BMI": 24, "Age": 52, "Pregnancies": 0}, "user_name": "test"}
+{"model": "diabetes", "inputs": {"Glucose": 150, "BMI": 24, "Age": 52, "Pregnancies": 0}, "user_name": "ljdu"}
+{"model": "diabetes", "inputs": {"Glucose": 150, "BMI": 24, "Age": 52, "Pregnancies": 0}, "user_name": "k4jrn"}
+{"model": "diabetes", "inputs": {"Glucose": 150, "BMI": 25, "Age": 21, "Pregnancies": 0}, "user_name": "wkdjn"}
+{"age": 63, "sex": 1, "cp": 3, "trestbps": 145, "chol": 233, "fbs": 1, "restecg": 0, "thalach": 150, "exang": 0, "oldpeak": 2.3, "slope": 0, "ca": 0, "thal": 1, "heart_rate": 128, "spo2": 88, "bp": "158/98", "user_name": "WatchDemo"}
+{"age": 63, "bp": "158/98", "ca": 0, "chol": 233, "cp": 3, "exang": 0, "fbs": 1, "heart_rate": 128, "oldpeak": 2.3, "restecg": 0, "sex": 1, "slope": 0, "spo2": 88, "thal": 1, "thalach": 150, "trestbps": 145, "user_name": "WatchDemo"}
+{"age": 63, "sex": 1, "cp": 3, "trestbps": 145, "chol": 233, "fbs": 1, "restecg": 0, "thalach": 150, "exang": 0, "oldpeak": 2.3, "slope": 0, "ca": 0, "thal": 1, "heart_rate": 128, "spo2": 88, "bp": "158/98", "user_name": "WatchDemo"}

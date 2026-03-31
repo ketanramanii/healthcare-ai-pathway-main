@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Google Fit Callback</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+    .card {
+      width: min(560px, 92vw);
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 16px;
+      padding: 28px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    }
+    .status {
+      margin-top: 12px;
+      opacity: 0.95;
+      line-height: 1.5;
+    }
+    .error {
+      color: #ffd2d2;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Connecting Google Fit</h2>
+    <p id="status" class="status">Finalizing secure connection...</p>
+  </div>
+
+  <script>
+    async function finalizeGoogleAuth() {
+      const status = document.getElementById('status');
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('code');
+      const error = params.get('error');
+
+      if (error) {
+        status.classList.add('error');
+        status.textContent = `Google authorization failed: ${error}`;
+        return;
+      }
+
+      if (!code) {
+        status.classList.add('error');
+        status.textContent = 'Missing authorization code in callback URL.';
+        return;
+      }
+
+      try {
+        const redirectUri = `${window.location.origin}/callback`;
+        const res = await fetch('http://127.0.0.1:5000/auth/google/exchange-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, redirect_uri: redirectUri })
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.access_token) {
+          throw new Error(data.error || 'Token exchange failed');
+        }
+
+        localStorage.setItem('googleFitAccessToken', data.access_token);
+        if (data.refresh_token) {
+          localStorage.setItem('googleFitRefreshToken', data.refresh_token);
+        }
+        status.textContent = 'Google Fit connected. Redirecting to dashboard...';
+        setTimeout(() => {
+          window.location.href = 'home.html';
+        }, 900);
+      } catch (e) {
+        status.classList.add('error');
+        status.textContent = `Connection failed: ${e.message || e}`;
+      }
+    }
+
+    finalizeGoogleAuth();
+  </script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <title>Diabetes Risk Predictor</title>
+    <style>
+      :root { --card-bg: rgba(255,255,255,0.06); }
+      body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 28px; background: linear-gradient(135deg,#667eea 0%,#764ba2 100%); color: #fff; }
+      .container { max-width: 1200px; margin: 0 auto; }
+      .topnav { background: rgba(255,255,255,0.06); backdrop-filter: blur(6px); padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; border-radius: 12px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.08); }
+      .topnav .logo { font-size: 1.5rem; color: #4ecdc4; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+      .topnav .nav-links a { color: rgba(255,255,255,0.95); text-decoration: none; margin-left: 18px; padding: 8px 15px; border-radius: 8px; font-weight: 600; }
+      .topnav .nav-links a.active, .topnav .nav-links a:hover { background: rgba(255,255,255,0.12); }
+      .hero { text-align: center; margin-bottom: 18px; }
+      .hero h1 { font-size: 2.6rem; margin: 8px 0; }
+      .hero p { color: rgba(255,255,255,0.9); }
+      .header-badge { display: inline-block; background: linear-gradient(45deg,#ff6b6b,#4ecdc4); color: #fff; padding: 10px 18px; border-radius: 26px; font-weight: 700; }
+      .main-grid { display: grid; grid-template-columns: 1fr 360px; gap: 22px; align-items: start; }
+      .card { background: var(--card-bg); border-radius: 14px; padding: 20px; border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 8px 30px rgba(0,0,0,0.12); }
+      .fields-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 14px; }
+      .full-row { grid-column: 1 / -1; }
+      label.field { display: block; font-size: 14px; color: rgba(255,255,255,0.9); }
+      .field-name { display: block; margin-bottom: 8px; color: #fff; font-weight: 600; }
+      input.input-field { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03); color: #fff; font-size: 14px; box-sizing: border-box; }
+      .field-hint { font-size: 12px; color: #8bdacb; margin-top: 6px; }
+      .predict-cta { margin-top: 18px; width: 100%; padding: 14px 18px; border-radius: 10px; background: linear-gradient(45deg,#ff6b6b,#4ecdc4); border: none; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; }
+      .info-card .badge { display: inline-block; background: rgba(78,205,196,0.12); color: #aaf3e9; padding: 8px 12px; border-radius: 20px; margin: 6px 6px 6px 0; font-weight: 600; border: 1px solid rgba(78,205,196,0.18); }
+      .info-box { background: rgba(255,255,255,0.02); padding: 12px; border-radius: 8px; margin-top: 10px; }
+      .small-note { font-size: 13px; color: rgba(255,255,255,0.9); }
+      .disclaimer { margin-top: 12px; background: linear-gradient(45deg, rgba(255,107,107,0.14), rgba(255,107,107,0.06)); padding: 10px; border-radius: 8px; border-left: 4px solid #ff6b6b; }
+      #out { margin-top: 18px; display: none; }
+      @media(max-width: 980px) { .main-grid { grid-template-columns: 1fr; } .fields-grid { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="topnav">
+        <div class="logo"><i class="fas fa-heartbeat"></i> Diabetes Risk Predictor</div>
+        <div class="nav-links">
+          <a href="home.html"><i class="fas fa-home"></i> Dashboard</a>
+          <a href="health-risk-predictor.html"><i class="fas fa-th-large"></i> All Models</a>
+          <a href="diabetes-risk-predictor.html" class="active"><i class="fas fa-syringe"></i> Diabetes</a>
+          <a href="heart-risk-predictor.html"><i class="fas fa-heart"></i> Heart</a>
+        </div>
+      </div>
+
+      <div class="hero">
+        <h1>Diabetes Risk Prediction</h1>
+        <p>XGBoost model trained on key indicators from Pima Indians dataset</p>
+        <div><span class="header-badge">XGBoost ML Algorithm</span></div>
+      </div>
+
+      <div class="main-grid">
+        <div class="card">
+          <form id="predict-form" action="javascript:void(0)">
+            <div class="fields-grid">
+              <label class="field full-row">
+                <span class="field-name">Your Name (for records)*</span>
+                <input type="text" id="user-name" class="input-field" placeholder="Enter your name" required />
+                <div class="field-hint">Required for saving results</div>
+              </label>
+
+              <label class="field">
+                <span class="field-name">Glucose Level (mg/dl)</span>
+                <input type="number" id="Glucose" class="input-field" placeholder="e.g. 110" min="0" max="300" step="1" required />
+                <div class="field-hint">Typical range: 70-140 mg/dl</div>
+              </label>
+
+              <label class="field">
+                <span class="field-name">Body Mass Index (BMI)</span>
+                <input type="number" id="BMI" class="input-field" placeholder="e.g. 25.0" min="10" max="70" step="0.1" required />
+                <div class="field-hint">Healthy BMI: 18.5-24.9</div>
+              </label>
+
+              <label class="field">
+                <span class="field-name">Age (years)</span>
+                <input type="number" id="Age" class="input-field" placeholder="e.g. 35" min="1" max="120" step="1" required />
+              </label>
+
+              <label class="field">
+                <span class="field-name">Number of Pregnancies</span>
+                <input type="number" id="Pregnancies" class="input-field" placeholder="e.g. 0" min="0" max="20" step="1" required />
+                <div class="field-hint">Enter 0 for none or male patient</div>
+              </label>
+            </div>
+
+            <div id="out" aria-live="polite"></div>
+            <button type="button" id="predict-btn" class="predict-cta">Predict Diabetes Risk</button>
+          </form>
+        </div>
+
+        <aside class="card info-card">
+          <h3>About This Model</h3>
+          <div class="info-box">
+            <span class="badge">XGBoost</span>
+            <span class="badge">Kaggle Dataset</span>
+            <span class="badge">4 Clinical Inputs</span>
+            <p class="small-note"><strong>Dataset:</strong> Pima Indians Diabetes Database</p>
+            <p class="small-note"><strong>Output:</strong> Probability of diabetes risk</p>
+          </div>
+
+          <h3 style="margin-top:14px">How It Works</h3>
+          <div class="info-box">
+            <ol style="margin:0 0 0 18px; padding:0; color: rgba(255,255,255,0.9)">
+              <li>Collects four key risk indicators.</li>
+              <li>Runs XGBoost classifier inference.</li>
+              <li>Converts output to low, moderate, or high risk.</li>
+            </ol>
+          </div>
+
+          <div class="disclaimer">
+            <strong>Disclaimer:</strong> This tool is educational and not a medical diagnosis.
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById('predict-form');
+      const out = document.getElementById('out');
+      const predictBtn = document.getElementById('predict-btn');
+
+      function riskLabelFromProb(prob) {
+        if (prob >= 0.65) return { level: 'High', color: '#ff6b6b', advice: 'High likelihood. Consult a healthcare professional soon.' };
+        if (prob >= 0.35) return { level: 'Moderate', color: '#ffd166', advice: 'Moderate likelihood. Consider further lab testing and consultation.' };
+        return { level: 'Low', color: '#4ecdc4', advice: 'Low likelihood. Continue healthy lifestyle and periodic checkups.' };
+      }
+
+      async function handlePredict() {
+        out.style.display = 'none';
+
+        if (!form.reportValidity()) return;
+
+        const inputs = {
+          Glucose: Number(document.getElementById('Glucose').value),
+          BMI: Number(document.getElementById('BMI').value),
+          Age: Number(document.getElementById('Age').value),
+          Pregnancies: Number(document.getElementById('Pregnancies').value)
+        };
+
+        try {
+          const res = await fetch('http://127.0.0.1:5000/predict/diabetes', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ inputs, user_name: document.getElementById('user-name').value || 'Anonymous' })
+          });
+          const data = await res.json();
+
+          if (!res.ok) {
+            out.style.display = 'block';
+            out.innerHTML = `<div style="color:#ffd6d6"><strong>Error:</strong> ${data.error || JSON.stringify(data)}</div>`;
+            return;
+          }
+
+          const prob = (data.probabilities && data.probabilities[0] && data.probabilities[0].length > 1)
+            ? Number(data.probabilities[0][1])
+            : (Number(data.predictions && data.predictions[0]) === 1 ? 0.75 : 0.25);
+
+          const score = (prob * 100).toFixed(1);
+          const risk = riskLabelFromProb(prob);
+
+          out.innerHTML = `
+            <div style="padding:16px; background:rgba(78,205,196,0.1); border-radius:10px; border-left:4px solid #4ecdc4;">
+              <div style="font-weight:700; font-size:16px; margin-bottom:10px;">Risk Assessment Result</div>
+              <div><strong>Estimated Risk:</strong> <span style="color:#4ecdc4; font-size:18px; font-weight:700;">${score}%</span></div>
+              <div style="margin-top:6px;"><strong>Risk Level:</strong> <span style="color:${risk.color}; font-weight:700;">${risk.level}</span></div>
+              <div style="margin-top:10px; background:rgba(255,255,255,0.05); padding:12px; border-radius:6px;"><strong>Recommendation:</strong> ${risk.advice}</div>
+            </div>
+          `;
+          out.style.display = 'block';
+        } catch (err) {
+          out.style.display = 'block';
+          out.innerHTML = `<div style="color:#ffd6d6">Request failed: ${err.message}</div>`;
+        }
+      }
+
+      // Never allow native form navigation/reload.
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        handlePredict();
+      });
+
+      predictBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        handlePredict();
+      });
+    </script>
+  </body>
+</html>

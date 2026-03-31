@@ -1,0 +1,11 @@
+Flask
+flask-cors
+numpy
+pandas
+scikit-learn
+imbalanced-learn
+Pillow
+tensorflow
+xgboost
+joblib
+requests

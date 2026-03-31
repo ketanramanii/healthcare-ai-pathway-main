@@ -1,0 +1,96 @@
+{
+  "best_model_name": "XGBoost",
+  "metrics": {
+    "RandomForest": {
+      "model": "RandomForest",
+      "accuracy": 0.3684210526315789,
+      "roc_auc": 0.4111111111111111,
+      "precision": 0.4166666666666667,
+      "recall": 0.5,
+      "f1": 0.45454545454545453,
+      "confusion_matrix": [
+        [
+          2,
+          7
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n           0       0.29      0.22      0.25         9\n           1       0.42      0.50      0.45        10\n\n    accuracy                           0.37        19\n   macro avg       0.35      0.36      0.35        19\nweighted avg       0.35      0.37      0.36        19\n"
+    },
+    "XGBoost": {
+      "model": "XGBoost",
+      "accuracy": 0.5263157894736842,
+      "roc_auc": 0.43333333333333335,
+      "precision": 0.5384615384615384,
+      "recall": 0.7,
+      "f1": 0.6086956521739131,
+      "confusion_matrix": [
+        [
+          3,
+          6
+        ],
+        [
+          3,
+          7
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n           0       0.50      0.33      0.40         9\n           1       0.54      0.70      0.61        10\n\n    accuracy                           0.53        19\n   macro avg       0.52      0.52      0.50        19\nweighted avg       0.52      0.53      0.51        19\n"
+    },
+    "VotingClassifier": {
+      "model": "VotingClassifier",
+      "accuracy": 0.47368421052631576,
+      "roc_auc": 0.43333333333333335,
+      "precision": 0.5,
+      "recall": 0.6,
+      "f1": 0.5454545454545454,
+      "confusion_matrix": [
+        [
+          3,
+          6
+        ],
+        [
+          4,
+          6
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n           0       0.43      0.33      0.38         9\n           1       0.50      0.60      0.55        10\n\n    accuracy                           0.47        19\n   macro avg       0.46      0.47      0.46        19\nweighted avg       0.47      0.47      0.46        19\n"
+    },
+    "StackingClassifier": {
+      "model": "StackingClassifier",
+      "accuracy": 0.5263157894736842,
+      "roc_auc": 0.43333333333333335,
+      "precision": 0.5384615384615384,
+      "recall": 0.7,
+      "f1": 0.6086956521739131,
+      "confusion_matrix": [
+        [
+          3,
+          6
+        ],
+        [
+          3,
+          7
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n           0       0.50      0.33      0.40         9\n           1       0.54      0.70      0.61        10\n\n    accuracy                           0.53        19\n   macro avg       0.52      0.52      0.50        19\nweighted avg       0.52      0.53      0.51        19\n"
+    }
+  },
+  "xgb_feature_importance": {
+    "restecg": 0.18481630086898804,
+    "trestbps": 0.10996833443641663,
+    "age": 0.1054454818367958,
+    "fbs": 0.08849228173494339,
+    "chol": 0.08725567162036896,
+    "cp": 0.08097119629383087,
+    "thalach": 0.06570113450288773,
+    "sex": 0.05901630222797394,
+    "oldpeak": 0.05586337298154831,
+    "thal": 0.052667226642370224,
+    "ca": 0.04758232459425926,
+    "exang": 0.040477264672517776,
+    "slope": 0.021743064746260643
+  }
+}

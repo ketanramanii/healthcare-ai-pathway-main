@@ -1,0 +1,1269 @@
+[
+  {
+    "name": "anita",
+    "disease": "heart",
+    "timestamp": "2026-02-11 20:03:30",
+    "prediction": 1,
+    "probability": 0.5703403074245861,
+    "inputs": {
+      "age": 35,
+      "sex": 0,
+      "cp": 0,
+      "trestbps": 98,
+      "chol": 156,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 100,
+      "exang": 0,
+      "oldpeak": 1,
+      "slope": 0,
+      "ca": 0,
+      "thal": 1
+    }
+  },
+  {
+    "name": "mahi",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 02:25:36",
+    "prediction": 0,
+    "probability": 0.06160342890217816,
+    "inputs": {
+      "height_cm": 164,
+      "weight_kg": 65,
+      "Pregnancies": 5,
+      "Glucose": 120,
+      "BloodPressure": 105,
+      "SkinThickness": 70,
+      "Insulin": 757,
+      "family_history": "yes",
+      "Age": 45
+    }
+  },
+  {
+    "name": "mahi",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 02:25:49",
+    "prediction": 0,
+    "probability": 0.06160342890217816,
+    "inputs": {
+      "height_cm": 164,
+      "weight_kg": 65,
+      "Pregnancies": 5,
+      "Glucose": 120,
+      "BloodPressure": 105,
+      "SkinThickness": 70,
+      "Insulin": 757,
+      "family_history": "yes",
+      "Age": 45
+    }
+  },
+  {
+    "name": "ljhui",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 12:14:57",
+    "prediction": 0,
+    "probability": 0.0,
+    "inputs": {
+      "height_cm": 169,
+      "weight_kg": 70,
+      "Pregnancies": 2,
+      "Glucose": 150,
+      "BloodPressure": 120,
+      "SkinThickness": 52,
+      "Insulin": 754,
+      "family_history": "no",
+      "Age": 25
+    }
+  },
+  {
+    "name": "ljhui",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 12:15:01",
+    "prediction": 0,
+    "probability": 0.0,
+    "inputs": {
+      "height_cm": 169,
+      "weight_kg": 70,
+      "Pregnancies": 2,
+      "Glucose": 150,
+      "BloodPressure": 120,
+      "SkinThickness": 52,
+      "Insulin": 754,
+      "family_history": "no",
+      "Age": 25
+    }
+  },
+  {
+    "name": "ljhui",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 12:15:38",
+    "prediction": 0,
+    "probability": 0.0,
+    "inputs": {
+      "height_cm": 169,
+      "weight_kg": 70,
+      "Pregnancies": 2,
+      "Glucose": 150,
+      "BloodPressure": 100,
+      "SkinThickness": 30,
+      "Insulin": 150,
+      "family_history": "no",
+      "Age": 25
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 12:17:14",
+    "prediction": 0,
+    "probability": 0.0,
+    "inputs": {
+      "height_cm": 175,
+      "weight_kg": 70,
+      "Pregnancies": 0,
+      "Glucose": 95,
+      "BloodPressure": 75,
+      "SkinThickness": 20,
+      "Insulin": 50,
+      "family_history": "no",
+      "Age": 28
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "heart",
+    "timestamp": "2026-02-12 12:20:14",
+    "prediction": 1,
+    "probability": 0.0,
+    "inputs": {
+      "age": 52,
+      "sex": 1,
+      "cp": 0,
+      "trestbps": 130,
+      "chol": 210,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 165,
+      "exang": 0,
+      "oldpeak": 1.2,
+      "slope": 1,
+      "ca": 1,
+      "thal": 1
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 12:25:22",
+    "prediction": 0,
+    "probability": 0.03475882699728202,
+    "inputs": {
+      "height_cm": 175,
+      "weight_kg": 70,
+      "Pregnancies": 0,
+      "Glucose": 95,
+      "BloodPressure": 75,
+      "SkinThickness": 20,
+      "Insulin": 50,
+      "family_history": "no",
+      "Age": 28
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "heart",
+    "timestamp": "2026-02-12 12:26:53",
+    "prediction": 1,
+    "probability": 0.7723076263040684,
+    "inputs": {
+      "age": 35,
+      "sex": 0,
+      "cp": 3,
+      "trestbps": 98,
+      "chol": 156,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 100,
+      "exang": 0,
+      "oldpeak": 1,
+      "slope": 0,
+      "ca": 0,
+      "thal": 1
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "heart",
+    "timestamp": "2026-02-12 12:29:01",
+    "prediction": 1,
+    "probability": 0.9315530330406285,
+    "inputs": {
+      "age": 65,
+      "sex": 1,
+      "cp": 2,
+      "trestbps": 150,
+      "chol": 280,
+      "fbs": 1,
+      "restecg": 1,
+      "thalach": 130,
+      "exang": 1,
+      "oldpeak": 3.5,
+      "slope": 2,
+      "ca": 2,
+      "thal": 1
+    }
+  },
+  {
+    "name": "ne",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 12:36:44",
+    "prediction": 0,
+    "probability": 0.10677188483987987,
+    "inputs": {
+      "height_cm": 168,
+      "weight_kg": 68,
+      "Pregnancies": 2,
+      "Glucose": 120,
+      "BloodPressure": 78,
+      "SkinThickness": 20,
+      "Insulin": 120,
+      "family_history": "no",
+      "Age": 35
+    }
+  },
+  {
+    "name": "ne",
+    "disease": "heart",
+    "timestamp": "2026-02-12 12:37:20",
+    "prediction": 0,
+    "probability": 0.19367087746577233,
+    "inputs": {
+      "age": 58,
+      "sex": 0,
+      "cp": 0,
+      "trestbps": 130,
+      "chol": 165,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 150,
+      "exang": 0,
+      "oldpeak": 1.2,
+      "slope": 0,
+      "ca": 0,
+      "thal": 1
+    }
+  },
+  {
+    "name": "John Doe (Low Risk)",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 13:00:18",
+    "prediction": 0,
+    "probability": 0.004748531597658493,
+    "inputs": {
+      "Pregnancies": 1,
+      "Glucose": 95,
+      "BloodPressure": 70,
+      "SkinThickness": 20,
+      "Insulin": 80,
+      "BMI": 25.0,
+      "DiabetesPedigreeFunction": 0.3,
+      "Age": 30
+    }
+  },
+  {
+    "name": "Robert Johnson (Moderate Risk)",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 13:00:19",
+    "prediction": 0,
+    "probability": 0.02106123850985893,
+    "inputs": {
+      "Pregnancies": 2,
+      "Glucose": 130,
+      "BloodPressure": 85,
+      "SkinThickness": 28,
+      "Insulin": 150,
+      "BMI": 29.0,
+      "DiabetesPedigreeFunction": 0.5,
+      "Age": 45
+    }
+  },
+  {
+    "name": "Jane Smith (High Risk)",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 13:00:20",
+    "prediction": 0,
+    "probability": 0.1261329663955471,
+    "inputs": {
+      "Pregnancies": 5,
+      "Glucose": 180,
+      "BloodPressure": 100,
+      "SkinThickness": 35,
+      "Insulin": 250,
+      "BMI": 35.5,
+      "DiabetesPedigreeFunction": 0.8,
+      "Age": 55
+    }
+  },
+  {
+    "name": "Sarah Miller (Using Height/Weight)",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 13:00:21",
+    "prediction": 0,
+    "probability": 0.1390466876375389,
+    "inputs": {
+      "Pregnancies": 2,
+      "Glucose": 115,
+      "BloodPressure": 80,
+      "SkinThickness": 25,
+      "Insulin": 100,
+      "height_cm": 165,
+      "weight_kg": 68,
+      "DiabetesPedigreeFunction": 0.4,
+      "Age": 40
+    }
+  },
+  {
+    "name": "Michael Brown (Low Risk)",
+    "disease": "heart",
+    "timestamp": "2026-02-12 13:00:22",
+    "prediction": 1,
+    "probability": 0.5554695352067057,
+    "inputs": {
+      "age": 35,
+      "sex": 1,
+      "cp": 0,
+      "trestbps": 120,
+      "chol": 200,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 140,
+      "exang": 0,
+      "oldpeak": 0.5,
+      "slope": 1,
+      "ca": 0,
+      "thal": 2
+    }
+  },
+  {
+    "name": "William Wilson (Moderate Risk)",
+    "disease": "heart",
+    "timestamp": "2026-02-12 13:00:23",
+    "prediction": 1,
+    "probability": 0.6375030205029394,
+    "inputs": {
+      "age": 50,
+      "sex": 1,
+      "cp": 1,
+      "trestbps": 135,
+      "chol": 250,
+      "fbs": 0,
+      "restecg": 1,
+      "thalach": 120,
+      "exang": 1,
+      "oldpeak": 2.0,
+      "slope": 1,
+      "ca": 1,
+      "thal": 2
+    }
+  },
+  {
+    "name": "Patricia Davis (High Risk)",
+    "disease": "heart",
+    "timestamp": "2026-02-12 13:00:24",
+    "prediction": 1,
+    "probability": 0.7965250232247436,
+    "inputs": {
+      "age": 65,
+      "sex": 0,
+      "cp": 3,
+      "trestbps": 160,
+      "chol": 320,
+      "fbs": 1,
+      "restecg": 2,
+      "thalach": 90,
+      "exang": 1,
+      "oldpeak": 4.5,
+      "slope": 2,
+      "ca": 2,
+      "thal": 3
+    }
+  },
+  {
+    "name": "John Doe (Low Risk)",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 13:00:26",
+    "prediction": 0,
+    "probability": 0.004748531597658493,
+    "inputs": {
+      "Pregnancies": 1,
+      "Glucose": 95,
+      "BloodPressure": 70,
+      "SkinThickness": 20,
+      "Insulin": 80,
+      "BMI": 25.0,
+      "DiabetesPedigreeFunction": 0.3,
+      "Age": 30
+    }
+  },
+  {
+    "name": "Robert Johnson (Moderate Risk)",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 13:00:27",
+    "prediction": 0,
+    "probability": 0.02106123850985893,
+    "inputs": {
+      "Pregnancies": 2,
+      "Glucose": 130,
+      "BloodPressure": 85,
+      "SkinThickness": 28,
+      "Insulin": 150,
+      "BMI": 29.0,
+      "DiabetesPedigreeFunction": 0.5,
+      "Age": 45
+    }
+  },
+  {
+    "name": "Jane Smith (High Risk)",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 13:00:28",
+    "prediction": 0,
+    "probability": 0.1261329663955471,
+    "inputs": {
+      "Pregnancies": 5,
+      "Glucose": 180,
+      "BloodPressure": 100,
+      "SkinThickness": 35,
+      "Insulin": 250,
+      "BMI": 35.5,
+      "DiabetesPedigreeFunction": 0.8,
+      "Age": 55
+    }
+  },
+  {
+    "name": "Sarah Miller (Using Height/Weight)",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 13:00:29",
+    "prediction": 0,
+    "probability": 0.1390466876375389,
+    "inputs": {
+      "Pregnancies": 2,
+      "Glucose": 115,
+      "BloodPressure": 80,
+      "SkinThickness": 25,
+      "Insulin": 100,
+      "height_cm": 165,
+      "weight_kg": 68,
+      "DiabetesPedigreeFunction": 0.4,
+      "Age": 40
+    }
+  },
+  {
+    "name": "Michael Brown (Low Risk)",
+    "disease": "heart",
+    "timestamp": "2026-02-12 13:00:30",
+    "prediction": 1,
+    "probability": 0.5554695352067057,
+    "inputs": {
+      "age": 35,
+      "sex": 1,
+      "cp": 0,
+      "trestbps": 120,
+      "chol": 200,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 140,
+      "exang": 0,
+      "oldpeak": 0.5,
+      "slope": 1,
+      "ca": 0,
+      "thal": 2
+    }
+  },
+  {
+    "name": "William Wilson (Moderate Risk)",
+    "disease": "heart",
+    "timestamp": "2026-02-12 13:00:31",
+    "prediction": 1,
+    "probability": 0.6375030205029394,
+    "inputs": {
+      "age": 50,
+      "sex": 1,
+      "cp": 1,
+      "trestbps": 135,
+      "chol": 250,
+      "fbs": 0,
+      "restecg": 1,
+      "thalach": 120,
+      "exang": 1,
+      "oldpeak": 2.0,
+      "slope": 1,
+      "ca": 1,
+      "thal": 2
+    }
+  },
+  {
+    "name": "Patricia Davis (High Risk)",
+    "disease": "heart",
+    "timestamp": "2026-02-12 13:00:32",
+    "prediction": 1,
+    "probability": 0.7965250232247436,
+    "inputs": {
+      "age": 65,
+      "sex": 0,
+      "cp": 3,
+      "trestbps": 160,
+      "chol": 320,
+      "fbs": 1,
+      "restecg": 2,
+      "thalach": 90,
+      "exang": 1,
+      "oldpeak": 4.5,
+      "slope": 2,
+      "ca": 2,
+      "thal": 3
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "heart",
+    "timestamp": "2026-02-12 13:07:20",
+    "prediction": 1,
+    "probability": 0.6375030205029394,
+    "inputs": {
+      "age": 50,
+      "sex": 1,
+      "cp": 1,
+      "trestbps": 135,
+      "chol": 250,
+      "fbs": 0,
+      "restecg": 1,
+      "thalach": 120,
+      "exang": 1,
+      "oldpeak": 2,
+      "slope": 1,
+      "ca": 1,
+      "thal": 2
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "diabetes",
+    "timestamp": "2026-02-12 14:28:49",
+    "prediction": 1,
+    "probability": 0.5414314413131553,
+    "inputs": {
+      "height_cm": 162,
+      "weight_kg": 53.3,
+      "Pregnancies": 5,
+      "Glucose": 180,
+      "BloodPressure": 100,
+      "SkinThickness": 35,
+      "Insulin": 250,
+      "family_history": "yes",
+      "Age": 55
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "diabetes",
+    "timestamp": "2026-02-13 09:55:54",
+    "prediction": 0,
+    "probability": 0.2699177648338926,
+    "inputs": {
+      "height_cm": 169,
+      "weight_kg": 83.9,
+      "Pregnancies": 2,
+      "Glucose": 130,
+      "BloodPressure": 85,
+      "SkinThickness": 28,
+      "Insulin": 150,
+      "family_history": "no",
+      "Age": 45
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "diabetes",
+    "timestamp": "2026-02-13 09:56:07",
+    "prediction": 0,
+    "probability": 0.30853278569580483,
+    "inputs": {
+      "height_cm": 169,
+      "weight_kg": 83.9,
+      "Pregnancies": 2,
+      "Glucose": 130,
+      "BloodPressure": 85,
+      "SkinThickness": 28,
+      "Insulin": 150,
+      "family_history": "yes",
+      "Age": 45
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "diabetes",
+    "timestamp": "2026-02-13 10:50:41",
+    "prediction": 0,
+    "probability": 0.3926992204706192,
+    "inputs": {
+      "height_cm": 169,
+      "weight_kg": 83.9,
+      "Pregnancies": 2,
+      "Glucose": 130,
+      "BloodPressure": 84.999,
+      "SkinThickness": 28,
+      "Insulin": 149.998,
+      "family_history": "yes",
+      "Age": 55
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "diabetes",
+    "timestamp": "2026-02-13 10:53:20",
+    "prediction": 1,
+    "probability": 0.9819217394016506,
+    "inputs": {
+      "height_cm": 169,
+      "weight_kg": 110,
+      "Pregnancies": 5,
+      "Glucose": 280,
+      "BloodPressure": 130.019,
+      "SkinThickness": 27.998,
+      "Insulin": 149.998,
+      "family_history": "no",
+      "Age": 28
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "diabetes",
+    "timestamp": "2026-02-13 10:54:13",
+    "prediction": 0,
+    "probability": 0.031347800645512465,
+    "inputs": {
+      "height_cm": 169,
+      "weight_kg": 110,
+      "Pregnancies": 5,
+      "Glucose": 50,
+      "BloodPressure": 100,
+      "SkinThickness": 27.998,
+      "Insulin": 149.998,
+      "family_history": "no",
+      "Age": 28
+    }
+  },
+  {
+    "name": "ss",
+    "disease": "heart",
+    "timestamp": "2026-02-13 10:58:36",
+    "prediction": 1,
+    "probability": 0.9999999999999936,
+    "inputs": {
+      "age": 60,
+      "sex": 1,
+      "cp": 3,
+      "trestbps": 98,
+      "chol": 75,
+      "fbs": 0,
+      "restecg": 1,
+      "thalach": 70,
+      "exang": 0,
+      "oldpeak": 35,
+      "slope": 0,
+      "ca": 100,
+      "thal": 1
+    }
+  },
+  {
+    "name": "TestUser",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:00:50",
+    "prediction": 0,
+    "probability": 0.020687146673211518,
+    "inputs": {
+      "Glucose": 120,
+      "BMI": 25.5,
+      "Age": 45,
+      "Pregnancies": 2
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:21:13",
+    "prediction": 0,
+    "probability": 0.006680088800200521,
+    "inputs": {
+      "Glucose": 100,
+      "BMI": 26,
+      "Age": 36,
+      "Pregnancies": 0
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:22:20",
+    "prediction": 0,
+    "probability": 0.021699198445496715,
+    "inputs": {
+      "Glucose": 135,
+      "BMI": 22,
+      "Age": 36,
+      "Pregnancies": 0
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:24:48",
+    "prediction": 0,
+    "probability": 0.2261901640467208,
+    "inputs": {
+      "Glucose": 180,
+      "BMI": 38.5,
+      "Age": 52,
+      "Pregnancies": 7
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:25:53",
+    "prediction": 0,
+    "probability": 0.2261901640467208,
+    "inputs": {
+      "Glucose": 180,
+      "BMI": 38.5,
+      "Age": 52,
+      "Pregnancies": 7
+    }
+  },
+  {
+    "name": "ud2i",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:26:18",
+    "prediction": 0,
+    "probability": 0.2261901640467208,
+    "inputs": {
+      "Glucose": 180,
+      "BMI": 38.5,
+      "Age": 52,
+      "Pregnancies": 7
+    }
+  },
+  {
+    "name": "ud2i",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:27:04",
+    "prediction": 0,
+    "probability": 0.2843305300203785,
+    "inputs": {
+      "Glucose": 189,
+      "BMI": 37.3,
+      "Age": 52,
+      "Pregnancies": 7
+    }
+  },
+  {
+    "name": "TestHighRisk",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:29:59",
+    "prediction": 0,
+    "probability": 0.2843305300203785,
+    "inputs": {
+      "Glucose": 189,
+      "BMI": 37.3,
+      "Age": 52,
+      "Pregnancies": 7
+    }
+  },
+  {
+    "name": "ud2i",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:31:44",
+    "prediction": 0,
+    "probability": 0.2261901640467208,
+    "inputs": {
+      "Glucose": 180,
+      "BMI": 38.5,
+      "Age": 52,
+      "Pregnancies": 7
+    }
+  },
+  {
+    "name": "kjn",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:32:20",
+    "prediction": 0,
+    "probability": 0.1723139564022061,
+    "inputs": {
+      "Glucose": 180,
+      "BMI": 39,
+      "Age": 55,
+      "Pregnancies": 0
+    }
+  },
+  {
+    "name": "kjn",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:32:28",
+    "prediction": 0,
+    "probability": 0.22314813326533617,
+    "inputs": {
+      "Glucose": 180,
+      "BMI": 39,
+      "Age": 55,
+      "Pregnancies": 5
+    }
+  },
+  {
+    "name": "kjn",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:32:35",
+    "prediction": 0,
+    "probability": 0.2838361288778508,
+    "inputs": {
+      "Glucose": 180,
+      "BMI": 39,
+      "Age": 55,
+      "Pregnancies": 10
+    }
+  },
+  {
+    "name": "TestHighRisk",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:39:42",
+    "prediction": 0,
+    "probability": 0.2843305300203785,
+    "inputs": {
+      "Glucose": 189,
+      "BMI": 37.3,
+      "Age": 52,
+      "Pregnancies": 7
+    }
+  },
+  {
+    "name": "TestHighRisk",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:44:15",
+    "prediction": 1,
+    "probability": 0.9838983416557312,
+    "inputs": {
+      "Glucose": 189,
+      "BMI": 37.3,
+      "Age": 52,
+      "Pregnancies": 7
+    }
+  },
+  {
+    "name": "kjn",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:45:17",
+    "prediction": 1,
+    "probability": 0.9852867126464844,
+    "inputs": {
+      "Glucose": 180,
+      "BMI": 38,
+      "Age": 52,
+      "Pregnancies": 7
+    }
+  },
+  {
+    "name": "ss",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:46:27",
+    "prediction": 0,
+    "probability": 0.2659749388694763,
+    "inputs": {
+      "Glucose": 140,
+      "BMI": 25,
+      "Age": 39,
+      "Pregnancies": 3
+    }
+  },
+  {
+    "name": "anas",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:49:46",
+    "prediction": 1,
+    "probability": 0.7807546854019165,
+    "inputs": {
+      "Glucose": 180,
+      "BMI": 25,
+      "Age": 36,
+      "Pregnancies": 4
+    }
+  },
+  {
+    "name": "ke",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:54:52",
+    "prediction": 1,
+    "probability": 0.84051913022995,
+    "inputs": {
+      "Glucose": 140,
+      "BMI": 24,
+      "Age": 52,
+      "Pregnancies": 3
+    }
+  },
+  {
+    "name": "jehd",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:57:08",
+    "prediction": 1,
+    "probability": 0.7454007267951965,
+    "inputs": {
+      "Glucose": 140,
+      "BMI": 24,
+      "Age": 52,
+      "Pregnancies": 2
+    }
+  },
+  {
+    "name": "ng",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 17:57:29",
+    "prediction": 1,
+    "probability": 0.84051913022995,
+    "inputs": {
+      "Glucose": 140,
+      "BMI": 24,
+      "Age": 52,
+      "Pregnancies": 3
+    }
+  },
+  {
+    "name": "nehal ",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 18:02:50",
+    "prediction": 0,
+    "probability": 0.1643141806125641,
+    "inputs": {
+      "Glucose": 150,
+      "BMI": 24,
+      "Age": 25,
+      "Pregnancies": 0
+    }
+  },
+  {
+    "name": "nehal ",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 18:06:28",
+    "prediction": 1,
+    "probability": 0.8309081792831421,
+    "inputs": {
+      "Glucose": 140,
+      "BMI": 24,
+      "Age": 52,
+      "Pregnancies": 4
+    }
+  },
+  {
+    "name": "nehal ",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 19:00:27",
+    "prediction": 1,
+    "probability": 0.5929034948348999,
+    "inputs": {
+      "Glucose": 140,
+      "BMI": 24,
+      "Age": 52,
+      "Pregnancies": 0
+    }
+  },
+  {
+    "name": "test",
+    "disease": "diabetes",
+    "timestamp": "2026-03-28 19:03:54",
+    "prediction": 1,
+    "probability": 0.5929034948348999,
+    "inputs": {
+      "Glucose": 140,
+      "BMI": 24,
+      "Age": 52,
+      "Pregnancies": 0
+    }
+  },
+  {
+    "name": "SmokeDiabetes",
+    "disease": "diabetes",
+    "timestamp": "2026-03-29 17:49:58",
+    "prediction": 1,
+    "probability": 0.9838983416557312,
+    "inputs": {
+      "Age": 52,
+      "BMI": 37.3,
+      "Glucose": 189,
+      "Pregnancies": 7
+    }
+  },
+  {
+    "name": "SmokeHeart",
+    "disease": "heart",
+    "timestamp": "2026-03-29 17:49:58",
+    "prediction": 1,
+    "probability": 0.8035334755154915,
+    "inputs": {
+      "age": 63,
+      "ca": 0,
+      "chol": 233,
+      "cp": 3,
+      "exang": 0,
+      "fbs": 1,
+      "oldpeak": 2.3,
+      "restecg": 0,
+      "sex": 1,
+      "slope": 0,
+      "thal": 1,
+      "thalach": 150,
+      "trestbps": 145
+    }
+  },
+  {
+    "name": "LiveCheck",
+    "disease": "diabetes",
+    "timestamp": "2026-03-29 17:55:45",
+    "prediction": 1,
+    "probability": 0.9838983416557312,
+    "inputs": {
+      "Glucose": 189,
+      "BMI": 37.3,
+      "Age": 52,
+      "Pregnancies": 7
+    }
+  },
+  {
+    "name": "LiveCheck",
+    "disease": "heart",
+    "timestamp": "2026-03-29 17:55:46",
+    "prediction": 1,
+    "probability": 0.8035334755154915,
+    "inputs": {
+      "age": 63,
+      "sex": 1,
+      "cp": 3,
+      "trestbps": 145,
+      "chol": 233,
+      "fbs": 1,
+      "restecg": 0,
+      "thalach": 150,
+      "exang": 0,
+      "oldpeak": 2.3,
+      "slope": 0,
+      "ca": 0,
+      "thal": 1
+    }
+  },
+  {
+    "name": "p4i2j",
+    "disease": "diabetes",
+    "timestamp": "2026-03-29 17:57:22",
+    "prediction": 1,
+    "probability": 0.9667670726776123,
+    "inputs": {
+      "Glucose": 180,
+      "BMI": 25,
+      "Age": 53,
+      "Pregnancies": 0
+    }
+  },
+  {
+    "name": "ams",
+    "disease": "diabetes",
+    "timestamp": "2026-03-29 17:58:05",
+    "prediction": 1,
+    "probability": 0.9685854911804199,
+    "inputs": {
+      "Glucose": 183,
+      "BMI": 38.5,
+      "Age": 52,
+      "Pregnancies": 7
+    }
+  },
+  {
+    "name": "eoidf",
+    "disease": "diabetes",
+    "timestamp": "2026-03-29 18:01:29",
+    "prediction": 0,
+    "probability": 0.022441959008574486,
+    "inputs": {
+      "Glucose": 120,
+      "BMI": 10,
+      "Age": 10,
+      "Pregnancies": 10
+    }
+  },
+  {
+    "name": "ldkm",
+    "disease": "diabetes",
+    "timestamp": "2026-03-29 18:05:12",
+    "prediction": 1,
+    "probability": 0.8841157555580139,
+    "inputs": {
+      "Glucose": 152,
+      "BMI": 25,
+      "Age": 52,
+      "Pregnancies": 0
+    }
+  },
+  {
+    "name": "ldkm",
+    "disease": "diabetes",
+    "timestamp": "2026-03-29 18:05:41",
+    "prediction": 0,
+    "probability": 0.12682335078716278,
+    "inputs": {
+      "Glucose": 100,
+      "BMI": 22,
+      "Age": 52,
+      "Pregnancies": 3
+    }
+  },
+  {
+    "name": "WireCheck",
+    "disease": "heart",
+    "timestamp": "2026-03-29 18:24:09",
+    "prediction": 1,
+    "probability": 0.8160356283187866,
+    "inputs": {
+      "age": 63,
+      "ca": 0,
+      "chol": 233,
+      "cp": 3,
+      "exang": 0,
+      "fbs": 1,
+      "oldpeak": 2.3,
+      "restecg": 0,
+      "sex": 1,
+      "slope": 0,
+      "thal": 1,
+      "thalach": 150,
+      "trestbps": 145
+    }
+  },
+  {
+    "name": "WireLive",
+    "disease": "heart",
+    "timestamp": "2026-03-29 18:26:44",
+    "prediction": 1,
+    "probability": 0.8035334755154915,
+    "inputs": {
+      "age": 63,
+      "sex": 1,
+      "cp": 3,
+      "trestbps": 145,
+      "chol": 233,
+      "fbs": 1,
+      "restecg": 0,
+      "thalach": 150,
+      "exang": 0,
+      "oldpeak": 2.3,
+      "slope": 0,
+      "ca": 0,
+      "thal": 1
+    }
+  },
+  {
+    "name": "wsokc",
+    "disease": "heart",
+    "timestamp": "2026-03-29 18:39:54",
+    "prediction": 0,
+    "probability": 0.320798753583124,
+    "inputs": {
+      "age": 63,
+      "sex": 0,
+      "cp": 2,
+      "trestbps": 145,
+      "chol": 233,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 150,
+      "exang": 0,
+      "oldpeak": 2.3,
+      "slope": 0,
+      "ca": 0,
+      "thal": 1
+    }
+  },
+  {
+    "name": "WatchDemo",
+    "disease": "diabetes",
+    "timestamp": "2026-03-29 19:06:38",
+    "prediction": 1,
+    "probability": 0.7257771492004395,
+    "inputs": {}
+  },
+  {
+    "name": "WatchDemo",
+    "disease": "heart",
+    "timestamp": "2026-03-29 19:07:22",
+    "prediction": 1,
+    "probability": 0.8160356283187866,
+    "inputs": {
+      "age": 63,
+      "sex": 1,
+      "cp": 3,
+      "trestbps": 145,
+      "chol": 233,
+      "fbs": 1,
+      "restecg": 0,
+      "thalach": 150,
+      "exang": 0,
+      "oldpeak": 2.3,
+      "slope": 0,
+      "ca": 0,
+      "thal": 1
+    }
+  },
+  {
+    "name": "WatchDemo",
+    "disease": "heart",
+    "timestamp": "2026-03-29 19:08:26",
+    "prediction": 1,
+    "probability": 0.8160356283187866,
+    "inputs": {
+      "age": 63,
+      "sex": 1,
+      "cp": 3,
+      "trestbps": 145,
+      "chol": 233,
+      "fbs": 1,
+      "restecg": 0,
+      "thalach": 150,
+      "exang": 0,
+      "oldpeak": 2.3,
+      "slope": 0,
+      "ca": 0,
+      "thal": 1
+    }
+  },
+  {
+    "name": "nehal ",
+    "disease": "diabetes",
+    "timestamp": "2026-03-30 11:34:55",
+    "prediction": 1,
+    "probability": 0.9466922879219055,
+    "inputs": {
+      "Glucose": 180,
+      "BMI": 38,
+      "Age": 35,
+      "Pregnancies": 4
+    }
+  },
+  {
+    "name": "nehal ",
+    "disease": "diabetes",
+    "timestamp": "2026-03-30 11:35:15",
+    "prediction": 0,
+    "probability": 0.04070509225130081,
+    "inputs": {
+      "Glucose": 79,
+      "BMI": 35,
+      "Age": 35,
+      "Pregnancies": 4
+    }
+  }
+]
