@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unified Health Risk Dashboard</title>
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+      color: #fff;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 32px 12px 48px 12px;
+    }
+    .topnav {
+      background: rgba(255,255,255,0.06);
+      backdrop-filter: blur(6px);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: 14px;
+      margin-bottom: 28px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .topnav .logo {
+      font-size: 1.6rem;
+      color: #4ecdc4;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+    }
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 28px 24px;
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.16);
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.5rem;
+      color: #fff;
+    }
+    .form-group {
+      margin-bottom: 18px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 7px;
+      color: #fff;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.04);
+      color: #fff;
+      font-size: 15px;
+      box-sizing: border-box;
+      margin-bottom: 2px;
+    }
+    input:disabled, select:disabled, textarea:disabled {
+      background: rgba(255,255,255,0.10);
+      color: #bbb;
+    }
+    .btn {
+      display: inline-block;
+      background: linear-gradient(45deg,#4ecdc4,#ff6b6b);
+      color: #fff;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 28px;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background 0.2s;
+    }
+    .btn:active {
+      background: linear-gradient(45deg,#ff6b6b,#4ecdc4);
+    }
+    .loading {
+      text-align: center;
+      font-size: 1.2rem;
+      color: #aaf3e9;
+      margin: 18px 0;
+    }
+    .results-section {
+      margin-top: 18px;
+    }
+    .risk-bar {
+      height: 18px;
+      border-radius: 8px;
+      background: #222;
+      margin: 8px 0 16px 0;
+      overflow: hidden;
+      position: relative;
+    }
+    .risk-bar-inner {
+      height: 100%;
+      border-radius: 8px;
+      transition: width 0.7s;
+    }
+    .risk-low { background: linear-gradient(90deg,#4ecdc4,#8bdacb); }
+    .risk-moderate { background: linear-gradient(90deg,#ffa94d,#ffcf99); }
+    .risk-high { background: linear-gradient(90deg,#ff6b6b,#ffb3b3); }
+    .explanation-list, .recommend-list {
+      margin: 0 0 0 18px;
+      padding: 0;
+      color: #fff;
+    }
+    .recommend-list li {
+      margin-bottom: 6px;
+    }
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin: 18px 0 8px 0;
+      color: #aaf3e9;
+    }
+    .overall-risk-pill {
+      display: inline-block;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 1rem;
+      margin-top: 8px;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+    .pill-low { background: #4ecdc4; }
+    .pill-moderate { background: #ffa94d; color: #222; }
+    .pill-high { background: #ff6b6b; }
+    .error-msg {
+      color: #ffd6d6;
+      background: rgba(255,107,107,0.13);
+      border-left: 4px solid #ff6b6b;
+      border-radius: 8px;
+      padding: 10px;
+      margin: 12px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Navigation -->
+    <div class="topnav">
+      <div class="logo"><i class="fas fa-heartbeat"></i> Health Risk Dashboard</div>
+      <div class="nav-links" style="display: flex; gap: 20px; align-items: center;">
+        <!-- Mode Toggle -->
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <label style="margin: 0; color: #fff; font-weight: 600; font-size: 0.95rem;">Mode:</label>
+          <select id="mode-toggle" style="padding: 8px 14px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; color: #fff; font-weight: 600; cursor: pointer;">
+            <option value="track">Track</option>
+            <option value="quick">Quick</option>
+          </select>
+        </div>
+        <!-- View History Button -->
+        <button class="btn" style="padding: 10px 16px; font-size: 0.95rem; background: linear-gradient(45deg, #667eea, #764ba2);" onclick="window.location.href='health-history.html'"><i class="fas fa-history"></i> View History</button>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <!-- Left: Input Form -->
+      <div class="card">
+        <h2>Enter Your Health Information</h2>
+        <form id="risk-form" autocomplete="off">
+          <!-- Age -->
+          <div class="form-group">
+            <label for="age">Age <span style="color:#ffb3b3">*</span></label>
+            <input type="number" id="age" name="age" min="1" max="120" required placeholder="e.g. 35">
+          </div>
+          <!-- Gender -->
+          <div class="form-group">
+            <label for="gender">Gender <span style="color:#ffb3b3">*</span></label>
+            <select id="gender" name="gender" required>
+              <option value="">Select...</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <!-- BMI -->
+          <div class="form-group">
+            <label for="bmi">BMI <span style="color:#ffb3b3">*</span></label>
+            <input type="number" id="bmi" name="bmi" min="10" max="60" step="0.1" required placeholder="e.g. 24.5">
+          </div>
+          <!-- Blood Pressure (optional) -->
+          <div class="form-group">
+            <label for="bp">Blood Pressure (optional)</label>
+            <input type="text" id="bp" name="bp" placeholder="e.g. 120/80">
+          </div>
+          <!-- Glucose (optional) -->
+          <div class="form-group">
+            <label for="glucose">Glucose (optional)</label>
+            <input type="number" id="glucose" name="glucose" min="50" max="300" step="1" placeholder="e.g. 110">
+          </div>
+          <!-- Smoking -->
+          <div class="form-group">
+            <label>Smoking</label>
+            <select id="smoking" name="smoking" required>
+              <option value="">Select...</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+            </select>
+          </div>
+          <!-- Exercise Level -->
+          <div class="form-group">
+            <label for="exercise">Exercise Level</label>
+            <select id="exercise" name="exercise">
+              <option value="">Select...</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+          <!-- Symptoms -->
+          <div class="form-group">
+            <label for="symptoms">Symptoms (optional)</label>
+            <textarea id="symptoms" name="symptoms" rows="2" placeholder="Describe any symptoms..."></textarea>
+          </div>
+          <button type="submit" class="btn" id="submit-btn">Assess My Risk</button>
+        </form>
+        <div id="form-error" class="error-msg" style="display:none"></div>
+        <div id="loading" class="loading" style="display:none"><i class="fas fa-spinner fa-spin"></i> Assessing your risk...</div>
+      </div>
+
+      <!-- Right: Results & Recommendations -->
+      <div class="card results-section" id="results-card" style="display:none">
+        <h2>Your Health Risk Results</h2>
+        <div id="risk-results"></div>
+        <div id="risk-explanation"></div>
+        <div id="risk-recommend"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Unified Health Risk Dashboard JS --- //
+    // Backend URL configuration
+    const BACKEND_URL = 'http://127.0.0.1:5000';
+    
+    // Elements
+    const form = document.getElementById('risk-form');
+    const loading = document.getElementById('loading');
+    const resultsCard = document.getElementById('results-card');
+    const riskResults = document.getElementById('risk-results');
+    const riskExplanation = document.getElementById('risk-explanation');
+    const riskRecommend = document.getElementById('risk-recommend');
+    const formError = document.getElementById('form-error');
+    const submitBtn = document.getElementById('submit-btn');
+    const modeToggle = document.getElementById('mode-toggle');
+    let lastRiskScore = null;
+    let currentMode = localStorage.getItem('prediction_mode') || 'track';
+    
+    // Initialize mode from localStorage
+    modeToggle.value = currentMode;
+    modeToggle.addEventListener('change', function(e) {
+      currentMode = e.target.value;
+      localStorage.setItem('prediction_mode', currentMode);
+    });
+
+    // Helper: Format risk value for display
+    function formatRiskValue(value) {
+      if (value === null || value === undefined) {
+        return 'Insufficient Data';
+      }
+      const percent = value * 100;
+      if (percent < 5) return 'Very Low Risk (<5%)';
+      if (percent < 30) return `Low Risk (${percent.toFixed(0)}%)`;
+      if (percent < 60) return `Moderate Risk (${percent.toFixed(0)}%)`;
+      return `High Risk (${percent.toFixed(0)}%)`;
+    }
+
+    // Helper: Map gender to numeric for backend
+    function genderToNum(gender) {
+      if (gender === 'male') return 1;
+      if (gender === 'female') return 0;
+      return 2;
+    }
+    
+    // Helper: Get confidence badge color
+    function getConfidenceBadgeColor(confidence) {
+      if (confidence === 'High') return '#4ecdc4';
+      if (confidence === 'Medium') return '#ffa94d';
+      return '#ff6b6b';
+    }
+    
+    // Helper: Save current report
+    async function saveReport(userData, risks, explanations) {
+      try {
+        const res = await fetch(BACKEND_URL + '/api/save-report', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: userData.user_id,
+            user_data: userData,
+            risks: risks,
+            explanations: explanations,
+            session_id: localStorage.getItem('session_id') || '',
+            risk_score: lastRiskScore
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          localStorage.setItem('session_id', data.session_id);
+          localStorage.setItem('current_report_id', data.report_id);
+          return data.report_id;
+        } else {
+          alert('Failed to save report');
+          return null;
+        }
+      } catch (err) {
+        alert('Error saving report: ' + err.message);
+        return null;
+      }
+    }
+    
+    // Helper: Download report as PDF
+    function downloadReportPDF(reportId) {
+      const link = document.createElement('a');
+      link.href = BACKEND_URL + `/api/download-report/${reportId}`;
+      link.download = `health_report_${reportId}.pdf`;
+      link.click();
+    }
+
+    // Helper: Build user data object for API
+    function buildUserData(formData) {
+      const storedUserId = localStorage.getItem('user_id');
+      const userId = storedUserId || `user_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      if (!storedUserId) {
+        localStorage.setItem('user_id', userId);
+      }
+      return {
+        user_id: userId,
+        age: Number(formData.get('age')),
+        sex: genderToNum(formData.get('gender')),
+        gender: formData.get('gender'),
+        bmi: Number(formData.get('bmi')),
+        bp: formData.get('bp') || undefined,
+        glucose: formData.get('glucose') ? Number(formData.get('glucose')) : undefined,
+        smoking: formData.get('smoking'),
+        exercise: formData.get('exercise'),
+        symptoms: formData.get('symptoms') || undefined
+      };
+    }
+
+    // Helper: Render risk bar
+    function renderRiskBar(label, value, type) {
+      if (value === null || value === undefined) {
+        return `
+          <div style="margin-bottom:6px;font-weight:600">${label}: <span style="color:#aaf3e9">Insufficient Data</span></div>
+          <div class="risk-bar"><div class="risk-bar-inner" style="width:0%; background: #666;"></div></div>
+        `;
+      }
+      const percent = Math.round(value * 100);
+      let barClass = 'risk-low';
+      if (percent >= 60) barClass = 'risk-high';
+      else if (percent >= 30) barClass = 'risk-moderate';
+      return `
+        <div style="margin-bottom:6px;font-weight:600">${label}: <span style="color:#fff">${percent}%</span></div>
+        <div class="risk-bar"><div class="risk-bar-inner ${barClass}" style="width:${percent}%;"></div></div>
+      `;
+    }
+
+    // Helper: Render overall risk pill
+    function renderOverallPill(risk) {
+      let pillClass = 'pill-low';
+      if (risk === 'High') pillClass = 'pill-high';
+      else if (risk === 'Moderate') pillClass = 'pill-moderate';
+      return `<span class="overall-risk-pill ${pillClass}">${risk} Overall Risk</span>`;
+    }
+    
+    // Helper: Render confidence badge
+    function renderConfidenceBadge(confidence) {
+      const color = getConfidenceBadgeColor(confidence);
+      return `<span style="display: inline-block; background: ${color}; color: #fff; padding: 6px 14px; border-radius: 20px; font-size: 0.9rem; font-weight: 600; margin-top: 8px;">Confidence: ${confidence}</span>`;
+    }
+    
+    // Helper: Render risk factors
+    function renderRiskFactors(factors) {
+      if (!factors || factors.length === 0) {
+        return '<div class="section-title">Risk Factors</div><p style="color: #aaf3e9;">No significant risk factors identified.</p>';
+      }
+      let html = '<div class="section-title">Top Risk Factors</div><ul class="recommend-list">';
+      for (const factor of factors) {
+        html += `<li><i class="fas fa-exclamation-circle" style="color: #ff6b6b; margin-right: 8px;"></i>${factor}</li>`;
+      }
+      html += '</ul>';
+      return html;
+    }
+    
+    // Helper: Render specialists
+    function renderSpecialists(specialists) {
+      if (!specialists || specialists.length === 0) {
+        return '';
+      }
+      let html = '<div class="section-title">Recommended Healthcare Specialists</div><ul class="recommend-list">';
+      for (const specialist of specialists) {
+        html += `<li><i class="fas fa-stethoscope" style="color: #4ecdc4; margin-right: 8px;"></i>${specialist}</li>`;
+      }
+      html += '</ul>';
+      return html;
+    }
+
+    // Helper: Render explanation list
+    function renderExplanation(explanations) {
+      let html = '<div class="section-title">Explanation</div><ul class="explanation-list">';
+      for (const [k, v] of Object.entries(explanations)) {
+        if (k === 'overall_risk' || k === 'risk_factors') continue;
+        const label = k.replace('_', ' ').replace('risk','Risk').replace(/^\w/, c => c.toUpperCase());
+        html += `<li><strong>${label}:</strong> ${v}</li>`;
+      }
+      html += '</ul>';
+      return html;
+    }
+
+    // Helper: Render recommendations
+    function renderRecommendations(risks) {
+      let recs = [];
+      const heartRisk = risks.heart_risk || 0;
+      const diabetesRisk = risks.diabetes_risk || 0;
+      
+      // Basic lifestyle advice
+      if (heartRisk > 0.3 || diabetesRisk > 0.3) {
+        recs.push('Adopt a balanced diet rich in fruits, vegetables, and whole grains.');
+        recs.push('Engage in regular physical activity (at least 150 minutes per week.).');
+        recs.push('Avoid smoking and limit alcohol consumption.');
+      } else {
+        recs.push('Maintain your current healthy lifestyle!');
+      }
+      
+      // Specialist suggestion
+      if (risks.overall_risk === 'High') {
+        recs.push('Consult a healthcare professional or specialist for further evaluation.');
+      } else if (risks.overall_risk === 'Moderate') {
+        recs.push('Consider a preventive checkup with your doctor.');
+      }
+      
+      let html = '<div class="section-title">Lifestyle Recommendations</div><ul class="recommend-list">';
+      for (const r of recs) html += `<li>${r}</li>`;
+      html += '</ul>';
+      return html;
+    }
+
+    // --- Form Submission Handler --- //
+    form.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      formError.style.display = 'none';
+      resultsCard.style.display = 'none';
+      loading.style.display = 'block';
+      submitBtn.disabled = true;
+      // Gather form data
+      const formData = new FormData(form);
+      const userData = buildUserData(formData);
+      try {
+        const res = await fetch(BACKEND_URL + '/api/health-risk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(userData)
+        });
+        const data = await res.json();
+        loading.style.display = 'none';
+        submitBtn.disabled = false;
+        if (!res.ok || data.error) {
+          formError.textContent = data.error || `Server error (${res.status}). Please try again.`;
+          formError.style.display = 'block';
+          return;
+        }
+        // Render results
+        const risks = data.risks || {};
+        const explanations = data.explanations || {};
+        const recommendations = Array.isArray(data.recommendations) ? data.recommendations : null;
+        const comparison = data.comparison || null;
+        const message = data.message || '';
+        lastRiskScore = data.risk_score ?? null;
+        let html = '';
+        
+        // Risk Assessment Section
+        html += '<div style="border-bottom: 2px solid rgba(255,255,255,0.1); padding-bottom: 18px;">';
+        html += '<div class="section-title">Risk Assessment Summary</div>';
+        if ('heart_risk' in risks) html += renderRiskBar('Heart Risk', risks.heart_risk, 'heart');
+        if ('diabetes_risk' in risks) html += renderRiskBar('Diabetes Risk', risks.diabetes_risk, 'diabetes');
+        if ('overall_risk' in risks) html += renderOverallPill(risks.overall_risk);
+        if ('confidence' in risks) html += renderConfidenceBadge(risks.confidence);
+        html += '</div>';
+        
+        riskResults.innerHTML = html;
+        
+        // Risk Factors Section
+        let factorsHtml = '';
+        if ('risk_factors' in risks) {
+          factorsHtml += renderRiskFactors(risks.risk_factors);
+        }
+        
+        // Specialists Section
+        let specialistsHtml = '';
+        if ('specialists' in risks) {
+          specialistsHtml += renderSpecialists(risks.specialists);
+        }
+        
+        // Combine all sections
+        let allContent = factorsHtml;
+        if (specialistsHtml) allContent += '<div style="margin-top: 18px;">' + specialistsHtml + '</div>';
+        
+        // Explanations
+        allContent += '<div style="margin-top: 18px;">' + renderExplanation(explanations) + '</div>';
+        
+        // Recommendations
+        if (recommendations && recommendations.length) {
+          let recHtml = '<div class="section-title">Lifestyle Recommendations</div><ul class="recommend-list">';
+          for (const r of recommendations) recHtml += `<li>${r}</li>`;
+          recHtml += '</ul>';
+          allContent += '<div style="margin-top: 18px;">' + recHtml + '</div>';
+        } else {
+          allContent += '<div style="margin-top: 18px;">' + renderRecommendations(risks) + '</div>';
+        }
+        
+        // Action Buttons (only for Track mode)
+        if (currentMode === 'track') {
+          let currentReportId = localStorage.getItem('current_report_id');
+          allContent += '<div style="margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap;">';
+          allContent += '<button id="save-report-btn" class="btn" style="background: linear-gradient(45deg, #4ecdc4, #44af94);"><i class="fas fa-save"></i> Save Report</button>';
+          if (currentReportId) {
+            allContent += '<button id="download-report-btn" class="btn" style="background: linear-gradient(45deg, #ff6b6b, #ee5a6f);"><i class="fas fa-download"></i> Download PDF</button>';
+          }
+          allContent += '</div>';
+        } else {
+          allContent += '<div style="margin-top: 28px; padding: 14px; background: rgba(102, 126, 234, 0.15); border-left: 4px solid #667eea; border-radius: 6px;">';
+          allContent += '<p style="margin: 0; color: #aaf3e9; font-size: 0.95rem;"><i class="fas fa-info-circle"></i> Quick mode assessment complete. Switch to <strong>Track mode</strong> to save reports and view trends.</p>';
+          allContent += '</div>';
+        }
+        
+        riskExplanation.innerHTML = allContent;
+       
+        // Remove old recommendation section since it's now incorporated
+        riskRecommend.innerHTML = '';
+        
+        resultsCard.style.display = 'block';
+        
+        // Add event listeners for action buttons (Track mode only)
+        if (currentMode === 'track') {
+          const saveBtn = document.getElementById('save-report-btn');
+          if (saveBtn) {
+            saveBtn.addEventListener('click', async function() {
+              saveBtn.disabled = true;
+              saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+              const reportId = await saveReport(userData, risks, explanations);
+              if (reportId) {
+                saveBtn.innerHTML = '<i class="fas fa-check"></i> Saved!';
+                // Show download button
+                const downloadBtn = document.getElementById('download-report-btn');
+                if (!downloadBtn) {
+                  const newBtn = document.createElement('button');
+                  newBtn.id = 'download-report-btn';
+                  newBtn.className = 'btn';
+                  newBtn.style.background = 'linear-gradient(45deg, #ff6b6b, #ee5a6f)';
+                  newBtn.innerHTML = '<i class="fas fa-download"></i> Download PDF';
+                  newBtn.addEventListener('click', () => downloadReportPDF(reportId));
+                  saveBtn.parentElement.appendChild(newBtn);
+                }
+              }
+            });
+          }
+          
+          const downloadBtn = document.getElementById('download-report-btn');
+          if (downloadBtn) {
+            downloadBtn.addEventListener('click', function() {
+              const reportId = localStorage.getItem('current_report_id');
+              if (reportId) {
+                downloadReportPDF(reportId);
+              }
+            });
+          }
+        }
+      } catch (err) {
+        loading.style.display = 'none';
+        submitBtn.disabled = false;
+        console.error('Fetch error:', err);
+        formError.textContent = 'Network error: ' + err.message;
+        formError.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>

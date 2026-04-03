@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+<script>window.location.replace('/template/unified-health-dashboard.html');</script>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -56,10 +57,7 @@
       <div class="topnav">
         <div class="logo"><i class="fas fa-heart"></i> Heart Disease Predictor</div>
         <div class="nav-links">
-          <a href="home.html"><i class="fas fa-home"></i> Dashboard</a>
-          <a href="health-risk-predictor.html"><i class="fas fa-th-large"></i> All Models</a>
-          <a href="diabetes-risk-predictor.html"><i class="fas fa-syringe"></i> Diabetes</a>
-          <a href="heart-risk-predictor.html" class="active"><i class="fas fa-heart"></i> Heart</a>
+          <a href="/template/unified-health-dashboard.html" class="active"><i class="fas fa-heartbeat"></i> Unified Health Dashboard</a>
         </div>
       </div>
 
@@ -240,32 +238,32 @@
         });
       }
 
-      function appendChartPoint(heartRate, spo2, riskPercent) {
-        if (!monitorChart) return;
-        const t = new Date().toLocaleTimeString();
-        const labels = monitorChart.data.labels;
-        labels.push(t);
-        monitorChart.data.datasets[0].data.push(heartRate != null ? Number(heartRate) : null);
-        monitorChart.data.datasets[1].data.push(spo2 != null ? Number(spo2) : null);
-        monitorChart.data.datasets[2].data.push(riskPercent != null ? Number(riskPercent) : null);
-        if (labels.length > 20) {
-          labels.shift();
-          monitorChart.data.datasets.forEach((d) => d.data.shift());
-        }
-        monitorChart.update();
-      }
+      function appendChartPoint(heartRate, spo2, riskPercent, timestamp) {
+  if (!monitorChart) return;
+  const t = timestamp || new Date().toLocaleTimeString();
+  const labels = monitorChart.data.labels;
+  labels.push(t);
+  monitorChart.data.datasets[0].data.push(heartRate != null ? Number(heartRate) : null);
+  monitorChart.data.datasets[1].data.push(spo2 != null ? Number(spo2) : null);
+  monitorChart.data.datasets[2].data.push(riskPercent != null ? Number(riskPercent) : null);
+  if (labels.length > 20) {
+    labels.shift();
+    monitorChart.data.datasets.forEach((d) => d.data.shift());
+  }
+  monitorChart.update();
+}
 
-      function appendHistoryRow(probability, riskLevel, alertText) {
-        const probPct = (probability * 100).toFixed(1);
-        const when = new Date().toLocaleTimeString();
-        const node = document.createElement('div');
-        node.className = 'history-item';
-        node.innerHTML = `<strong>${when}</strong> | Risk: ${probPct}% (${riskLevel})${alertText ? ' | ' + alertText : ''}`;
-        historyList.prepend(node);
-        while (historyList.children.length > 12) {
-          historyList.removeChild(historyList.lastChild);
-        }
-      }
+     function appendHistoryRow(probability, riskLevel, alertText, timestamp) {
+  const probPct = (probability * 100).toFixed(1);
+  const when = timestamp || new Date().toLocaleTimeString();
+  const node = document.createElement('div');
+  node.className = 'history-item';
+  node.innerHTML = `<strong>${when}</strong> | Risk: ${probPct}% (${riskLevel})${alertText ? ' | ' + alertText : ''}`;
+  historyList.prepend(node);
+  while (historyList.children.length > 12) {
+    historyList.removeChild(historyList.lastChild);
+  }
+}
 
       async function loadHistory() {
         try {
@@ -273,8 +271,8 @@
           if (!res.ok) return;
           const rows = await res.json();
           rows.forEach((r) => {
-            appendChartPoint(r.heart_rate, r.spo2, r.probability != null ? r.probability * 100 : null);
-            appendHistoryRow(r.probability || 0, r.risk_level || '-', r.alert_message || '');
+            appendChartPoint(r.heart_rate, r.spo2, r.probability != null ? r.probability * 100 : null, r.timestamp || null);
+            appendHistoryRow(r.probability || 0, r.risk_level || '-', r.alert_message || '', r.timestamp || null);
           });
         } catch (e) {
           console.warn('history load failed', e);
@@ -400,9 +398,9 @@
             </div>
           `;
           out.style.display = 'block';
-
-          appendChartPoint(monitorData.heart_rate, monitorData.spo2, prob * 100);
-          appendHistoryRow(prob, riskLevel, alertText);
+          const now = new Date().toLocaleTimeString();
+          appendChartPoint(monitorData.heart_rate, monitorData.spo2, prob * 100, now);
+          appendHistoryRow(prob, riskLevel, alertText, now);
         } catch (err) {
           out.style.display = 'block';
           out.innerHTML = `<div style="color:#ffd6d6">Request failed: ${err.message}</div>`;

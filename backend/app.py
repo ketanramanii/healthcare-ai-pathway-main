@@ -3,41 +3,383 @@ import pickle
 import traceback
 import sqlite3
 import time
+import uuid
 from urllib.parse import urlencode
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory, send_file
 from flask_cors import CORS
 import numpy as np
 import pandas as pd
 import json
 import requests
 from werkzeug.utils import secure_filename
-from PIL import Image
-import io
 import joblib
 
+# === Import new health risk engine ===
+
+from health_risk_engine.engine import calculate_health_risk
+from health_risk_engine.explanation import explain_risk
+from health_risk_engine.report_storage import get_report_storage
+from health_risk_engine.pdf_generator import get_pdf_generator
+
+app = Flask(__name__, static_folder='../template', static_url_path='/template')
+# Configure CORS - allow all origins for local development
+CORS(app, 
+     origins=["*"],
+     allow_headers=["Content-Type", "Authorization"],
+     methods=["GET", "POST", "OPTIONS"],
+     supports_credentials=False)
+
+# ===== BASE CONFIG =====
 base_dir = os.path.dirname(os.path.abspath(__file__))
+
+# === Dashboard Routes ===
+@app.route('/dashboard')
+def dashboard():
+    """Serve the unified health dashboard from the backend."""
+    template_dir = os.path.join(base_dir, '..', 'template')
+    return send_from_directory(template_dir, 'unified-health-dashboard.html')
+
+# === Unified Health Risk API ===
+@app.route('/api/health-risk', methods=['OPTIONS'])
+def api_health_risk_options():
+    """Handle CORS preflight request."""
+    return '', 200
+
+@app.route('/api/health-risk', methods=['POST', 'GET'])
+def api_health_risk():
+    """Unified endpoint: runs all models, aggregates risk, and provides explanations."""
+    try:
+        if request.method == 'GET':
+            return jsonify({"message": "API is running! Use POST to get risk assessment results."})
+        
+        user_data = request.get_json() or {}
+        # Defensive: only allow dict
+        if not isinstance(user_data, dict):
+            return jsonify({"error": "Expected JSON object body."}), 400
+        
+        print(f"[DEBUG] Received user data: {user_data}")
+        
+        # Run risk calculation
+        risk_results = calculate_health_risk(user_data)
+        print(f"[DEBUG] Risk results: {risk_results}")
+        
+        explanations = explain_risk(risk_results, user_data)
+        print(f"[DEBUG] Explanations: {explanations}")
+
+        risk_score = compute_risk_score(risk_results)
+        recommendations = build_recommendations(risk_results)
+
+        user_id = user_data.get('user_id') or user_data.get('session_id')
+        comparison = None
+        message = None
+        if user_id:
+            storage = get_report_storage()
+            last_report = storage.get_last_report(user_id)
+            comparison = compare_with_previous(last_report, user_data, risk_score)
+            if comparison is None:
+                message = "This is your first report. Future reports will show trends and improvements."
+        else:
+            message = "Health tracking started. Future reports will show trends."
+        
+        return jsonify({
+            "risks": risk_results,
+            "risk_score": risk_score,
+            "explanations": explanations,
+            "recommendations": recommendations,
+            "comparison": comparison,
+            "message": message
+        })
+    except Exception as e:
+        error_msg = f"Error calculating health risk: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": error_msg}), 500
+
+
+# === Report Management APIs ===
+@app.route('/api/save-report', methods=['POST'])
+def api_save_report():
+    """Save a health risk assessment report to the database."""
+    try:
+        data = request.get_json() or {}
+        user_data = data.get('user_data', {})
+        risk_results = data.get('risks', {})
+        explanations = data.get('explanations', {})
+        
+        # Generate a session ID if not provided
+        session_id = data.get('session_id') or str(uuid.uuid4())
+        
+        user_id = data.get('user_id') or user_data.get('user_id') or session_id
+        risk_score = data.get('risk_score')
+        if risk_score is None:
+            risk_score = compute_risk_score(risk_results)
+
+        # Save to database
+        storage = get_report_storage()
+        report_id = storage.save_report(session_id, user_data, risk_results, explanations, user_id=user_id, risk_score=risk_score)
+        
+        if report_id:
+            return jsonify({
+                "success": True,
+                "report_id": report_id,
+                "session_id": session_id,
+                "message": "Report saved successfully"
+            })
+        else:
+            return jsonify({
+                "success": False,
+                "error": "Failed to save report"
+            }), 500
+    
+    except Exception as e:
+        error_msg = f"Error saving report: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        return jsonify({"error": error_msg}), 500
+
+
+def compute_risk_score(risk_results):
+    """Compute a single numeric risk score from available risks (0-1)."""
+    try:
+        values = []
+        for key in ('heart_risk', 'diabetes_risk'):
+            val = risk_results.get(key)
+            if isinstance(val, (int, float)):
+                values.append(float(val))
+        if not values:
+            return None
+        return float(np.mean(values))
+    except Exception:
+        return None
+
+
+def _parse_numeric(value):
+    try:
+        if value is None:
+            return None
+        if isinstance(value, (int, float)):
+            return float(value)
+        if isinstance(value, str) and '/' in value:
+            part = value.split('/')[0].strip()
+            return float(part)
+        return float(value)
+    except Exception:
+        return None
+
+
+def compare_with_previous(last_report, user_data, risk_score):
+    """Compare current report with previous values if available."""
+    if not last_report:
+        return None
+
+    current_glucose = _parse_numeric(user_data.get('glucose'))
+    current_bp = _parse_numeric(user_data.get('bp') or user_data.get('blood_pressure'))
+    current_bmi = _parse_numeric(user_data.get('bmi'))
+
+    prev_risk_score = _parse_numeric(last_report.get('risk_score'))
+    prev_glucose = _parse_numeric(last_report.get('user_glucose'))
+    prev_bp = _parse_numeric(last_report.get('user_bp'))
+    prev_bmi = _parse_numeric(last_report.get('user_bmi'))
+
+    comparison = {}
+
+    if risk_score is not None and prev_risk_score is not None:
+        delta = (risk_score - prev_risk_score) * 100
+        comparison['risk_change'] = f"{delta:+.0f}%"
+
+    if current_glucose is not None and prev_glucose is not None:
+        delta = current_glucose - prev_glucose
+        comparison['glucose_change'] = f"{delta:+.0f}"
+
+    if current_bp is not None and prev_bp is not None:
+        delta = current_bp - prev_bp
+        comparison['bp_change'] = f"{delta:+.0f}"
+
+    if current_bmi is not None and prev_bmi is not None:
+        delta = current_bmi - prev_bmi
+        comparison['bmi_change'] = f"{delta:+.1f}"
+
+    return comparison or None
+
+
+def build_recommendations(risk_results):
+    """Generate simple lifestyle recommendations based on risk levels."""
+    recs = []
+    heart_risk = risk_results.get('heart_risk') or 0
+    diabetes_risk = risk_results.get('diabetes_risk') or 0
+
+    if heart_risk > 0.3 or diabetes_risk > 0.3:
+        recs.append('Adopt a balanced diet rich in fruits, vegetables, and whole grains.')
+        recs.append('Engage in regular physical activity (at least 150 minutes per week).')
+        recs.append('Avoid smoking and limit alcohol consumption.')
+    else:
+        recs.append('Maintain your current healthy lifestyle!')
+
+    if risk_results.get('overall_risk') == 'High':
+        recs.append('Consult a healthcare professional or specialist for further evaluation.')
+    elif risk_results.get('overall_risk') == 'Moderate':
+        recs.append('Consider a preventive checkup with your doctor.')
+
+    return recs
+
+
+@app.route('/api/download-report/<int:report_id>', methods=['GET'])
+def api_download_report(report_id):
+    """Download a health risk assessment report as PDF."""
+    try:
+        # Retrieve report from database
+        storage = get_report_storage()
+        report = storage.get_report(report_id)
+        
+        if not report:
+            return jsonify({"error": "Report not found"}), 404
+        
+        # Parse report data
+        user_data = json.loads(report['raw_input'])
+        risk_results = {
+            'heart_risk': report['heart_risk'],
+            'diabetes_risk': report['diabetes_risk'],
+            'overall_risk': report['overall_risk'],
+            'confidence': report['confidence'],
+            'risk_factors': json.loads(report['risk_factors']),
+            'specialists': json.loads(report['specialists'])
+        }
+        explanations = json.loads(report['explanations'])
+        
+        # Generate PDF
+        pdf_gen = get_pdf_generator()
+        if not pdf_gen:
+            return jsonify({
+                "error": "PDF generation not available. Install reportlab: pip install reportlab"
+            }), 500
+        
+        pdf_buffer = pdf_gen.generate_report(user_data, risk_results, explanations)
+        
+        # Return PDF file
+        return send_file(
+            pdf_buffer,
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name=f'health_report_{report_id}_{report["created_at"].split()[0]}.pdf'
+        )
+    
+    except Exception as e:
+        error_msg = f"Error generating PDF report: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        return jsonify({"error": error_msg}), 500
+
+
+@app.route('/api/reports/<session_id>', methods=['GET'])
+def api_get_session_reports(session_id):
+    """Retrieve all reports for a specific session."""
+    try:
+        storage = get_report_storage()
+        reports = storage.get_reports_by_session(session_id)
+        
+        return jsonify({
+            "session_id": session_id,
+            "reports": reports,
+            "count": len(reports)
+        })
+    
+    except Exception as e:
+        error_msg = f"Error retrieving reports: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        return jsonify({"error": error_msg}), 500
+
+
+@app.route('/api/get-reports', methods=['GET'])
+def api_get_user_reports():
+    """Retrieve all reports for a specific user_id."""
+    try:
+        user_id = request.args.get('user_id')
+        if not user_id:
+            return jsonify({"error": "user_id parameter is required"}), 400
+        
+        storage = get_report_storage()
+        reports = storage.get_reports_by_user_id(user_id)
+        
+        return jsonify({
+            "user_id": user_id,
+            "reports": reports,
+            "count": len(reports)
+        })
+    
+    except Exception as e:
+        error_msg = f"Error retrieving user reports: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        return jsonify({"error": error_msg}), 500
+
+
+@app.route('/api/compare-reports', methods=['GET'])
+def api_compare_reports():
+    """Get comparison between last two reports for a user."""
+    try:
+        user_id = request.args.get('user_id')
+        if not user_id:
+            return jsonify({"error": "user_id parameter is required"}), 400
+        
+        storage = get_report_storage()
+        reports = storage.get_reports_by_user_id(user_id, limit=2)
+        
+        if len(reports) < 2:
+            return jsonify({
+                "user_id": user_id,
+                "comparison": None,
+                "message": "Need at least 2 reports to show comparison"
+            })
+        
+        # Reports are ordered by most recent first
+        current = reports[0]
+        previous = reports[1]
+        
+        # Calculate changes
+        comparison = {}
+        
+        # Risk change
+        if current.get('risk_score') is not None and previous.get('risk_score') is not None:
+            risk_change = (current['risk_score'] - previous['risk_score']) * 100
+            comparison['risk_change'] = f"{'+' if risk_change >= 0 else ''}{risk_change:.0f}%"
+        
+        # Glucose change
+        glucose_curr = _parse_numeric(current.get('user_glucose'))
+        glucose_prev = _parse_numeric(previous.get('user_glucose'))
+        if glucose_curr is not None and glucose_prev is not None:
+            glucose_change = glucose_curr - glucose_prev
+            comparison['glucose_change'] = f"{'+' if glucose_change >= 0 else ''}{glucose_change:.0f}"
+        
+        # BP change - extract systolic from "140/90" format
+        bp_curr = _parse_numeric(current.get('user_bp'))
+        bp_prev = _parse_numeric(previous.get('user_bp'))
+        if bp_curr is not None and bp_prev is not None:
+            bp_change = bp_curr - bp_prev
+            comparison['bp_change'] = f"{'+' if bp_change >= 0 else ''}{bp_change:.0f}"
+        
+        # BMI change
+        bmi_curr = _parse_numeric(current.get('user_bmi'))
+        bmi_prev = _parse_numeric(previous.get('user_bmi'))
+        if bmi_curr is not None and bmi_prev is not None:
+            bmi_change = bmi_curr - bmi_prev
+            comparison['bmi_change'] = f"{'+' if bmi_change >= 0 else ''}{bmi_change:.1f}"
+        
+        return jsonify({
+            "user_id": user_id,
+            "comparison": comparison,
+            "current_report": current,
+            "previous_report": previous
+        })
+    
+    except Exception as e:
+        error_msg = f"Error comparing reports: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        return jsonify({"error": error_msg}), 500
+
+
 MONITOR_DB_PATH = os.path.join(base_dir, 'results', 'health_monitor.db')
 GOOGLE_SCOPES = [
     'https://www.googleapis.com/auth/fitness.heart_rate.read',
     'https://www.googleapis.com/auth/fitness.activity.read',
 ]
-
-app = Flask(__name__)
-CORS(app)
-
-# ===== IMAGE UPLOAD CONFIG =====
-UPLOAD_FOLDER = os.path.join(base_dir, 'uploads')
-ALLOWED_EXTENSIONS = {'jpg', 'jpeg', 'png', 'gif', 'bmp'}
-MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
-
-if not os.path.exists(UPLOAD_FOLDER):
-    os.makedirs(UPLOAD_FOLDER)
-
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE
-
-def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
 def load_google_oauth_config():
@@ -284,44 +626,6 @@ def extract_heart_inputs_from_payload(payload):
     }
     return core, smartwatch
 
-# ===== SKIN DISEASE CLASSES & INFO =====
-SKIN_DISEASE_INFO = {
-    'melanoma': {
-        'name': 'Melanoma',
-        'description': 'A type of skin cancer that develops from pigment-producing cells. Can spread to other parts of body.',
-        'advice': 'URGENT: Consult a dermatologist immediately. This requires professional evaluation and potential biopsy.'
-    },
-    'nevus': {
-        'name': 'Nevus (Mole)',
-        'description': 'A benign skin growth, usually brown or tan. Common and typically harmless.',
-        'advice': 'Monitor for changes. Consult dermatologist if size, color, or shape changes significantly.'
-    },
-    'basal_cell': {
-        'name': 'Basal Cell Carcinoma',
-        'description': 'Most common type of skin cancer. Usually slow-growing and rarely spreads.',
-        'advice': 'Schedule a dermatology appointment for proper diagnosis and treatment options.'
-    },
-    'actinic_keratosis': {
-        'name': 'Actinic Keratosis',
-        'description': 'Rough, scaly patches caused by sun exposure. Can potentially become cancerous.',
-        'advice': 'See a dermatologist for evaluation and possible treatment (freezing, creams, etc).'
-    },
-    'benign_keratosis': {
-        'name': 'Benign Keratosis',
-        'description': 'Common, harmless skin growths that appear with age. Not cancerous.',
-        'advice': 'Generally safe. Remove if causing cosmetic concerns or irritation.'
-    },
-    'dermatofibroma': {
-        'name': 'Dermatofibroma',
-        'description': 'Small, firm bumps under the skin, usually benign.',
-        'advice': 'Typically harmless. Consult dermatologist if concerned or bothersome.'
-    },
-    'vascular_lesion': {
-        'name': 'Vascular Lesion',
-        'description': 'Abnormal blood vessels or bruising on skin surface.',
-        'advice': 'Generally harmless. Consult dermatologist if expanding or bleeding.'
-    }
-}
 
 # ===== RESULTS STORAGE CONFIG =====
 RESULTS_FOLDER = os.path.join(base_dir, 'results')
@@ -532,58 +836,6 @@ load_models()
 MODEL_DEFAULTS = compute_defaults()
 init_monitor_db()
 
-# ===== Optional Keras skin model loading =====
-SKIN_MODEL = None
-SKIN_CLASS_MAP = None  # index -> class_name
-# Support both Keras native (.keras) and legacy HDF5 (.h5) model files
-SKIN_MODEL_PATHS = [
-    os.path.join(base_dir, 'models', 'skin_model.keras'),
-    os.path.join(base_dir, 'models', 'skin_model.h5')
-]
-SKIN_CLASSES_PATH = os.path.join(base_dir, 'models', 'skin_classes.json')
-
-def load_skin_model():
-    global SKIN_MODEL, SKIN_CLASS_MAP
-    try:
-        from tensorflow.keras.models import load_model
-        import json
-        # try known candidate paths in order
-        found = None
-        for p in SKIN_MODEL_PATHS:
-            if os.path.exists(p):
-                found = p
-                break
-        if found:
-            SKIN_MODEL = load_model(found)
-            print('Loaded skin model from', found)
-            # load class mapping if present
-            if os.path.exists(SKIN_CLASSES_PATH):
-                with open(SKIN_CLASSES_PATH, 'r', encoding='utf-8') as f:
-                    cls_map = json.load(f)
-                    # cls_map: class_name -> index, convert to index -> class_name
-                    SKIN_CLASS_MAP = {int(v): k for k, v in cls_map.items()}
-            else:
-                SKIN_CLASS_MAP = None
-            print('[OK] Loaded skin_model')
-        else:
-            print('[INFO] No skin_model found at any known paths')
-    except Exception as e:
-        SKIN_MODEL = None
-        SKIN_CLASS_MAP = None
-        print('[WARN] Could not load TensorFlow/Keras or model:', e)
-
-# Try to load skin model on startup
-load_skin_model()
-
-
-@app.route('/reload-skin-model', methods=['POST'])
-def reload_skin_model():
-    """Manually reload the skin model (useful after training completes)."""
-    try:
-        load_skin_model()
-        return jsonify({'loaded': SKIN_MODEL is not None, 'has_class_map': SKIN_CLASS_MAP is not None})
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
 
 @app.route('/metadata', methods=['GET'])
 def get_metadata():
@@ -859,6 +1111,7 @@ def _predict_for_model(model_name, data):
         return jsonify({"error": "'inputs' must be a dict"}), 400
     
     # Build feature vector
+        print(f"[DEBUG] Model: {model_name}, Input: {inputs}")
     numeric = []
     features_list = config['features']
     defaults = MODEL_DEFAULTS.get(model_name, {})
@@ -975,185 +1228,6 @@ def _predict_for_model(model_name, data):
         print(f"Prediction error: {error_details}")
         return jsonify({"error": "Prediction failed", "details": str(e)}), 500
 
-@app.route('/predict-skin', methods=['POST'])
-def predict_skin():
-    """Predict skin disease from uploaded image with confidence threshold."""
-    # Check if image file in request
-    if 'image' not in request.files:
-        return jsonify({"error": "No image provided"}), 400
-    
-    file = request.files['image']
-    if file.filename == '':
-        return jsonify({"error": "No file selected"}), 400
-    
-    if not allowed_file(file.filename):
-        return jsonify({"error": "Invalid file type. Allowed: JPG, PNG, GIF, BMP"}), 400
-    
-    # Confidence threshold - predictions below this are considered uncertain
-    CONFIDENCE_THRESHOLD = 0.65
-    
-    try:
-        # Read image
-        img = Image.open(io.BytesIO(file.read()))
-        
-        # Convert to RGB if needed
-        if img.mode != 'RGB':
-            img = img.convert('RGB')
-        
-        # Resize to standard size
-        img = img.resize((224, 224))
-        img_array = np.array(img) / 255.0
-        img_array = img_array.reshape(1, 224, 224, 3)
-
-        # If a trained Keras skin model is available, use it. Otherwise fall back to heuristic.
-        if SKIN_MODEL is not None:
-            try:
-                proba = SKIN_MODEL.predict(img_array)
-                probs = proba[0].tolist()
-                import numpy as _np
-                idx = int(_np.argmax(proba[0]))
-                if SKIN_CLASS_MAP and idx in SKIN_CLASS_MAP:
-                    class_key = SKIN_CLASS_MAP[idx]
-                else:
-                    # Fallback mapping: use keys order from SKIN_DISEASE_INFO
-                    keys = list(SKIN_DISEASE_INFO.keys())
-                    class_key = keys[idx] if idx < len(keys) else 'nevus'
-
-                confidence = float(probs[idx]) if probs else 0.0
-                
-                # Check if confidence meets threshold
-                if confidence < CONFIDENCE_THRESHOLD:
-                    return jsonify({
-                        "error": f"Image quality or clarity insufficient for confident prediction (confidence: {confidence:.1%}). Please provide a clearer image.",
-                        "confidence": confidence,
-                        "all_scores": {list(SKIN_DISEASE_INFO.keys())[k] if k < len(SKIN_DISEASE_INFO.keys()) else str(k): float(v) for k, v in enumerate(probs)}
-                    }), 400
-                
-                prediction = {'class': class_key, 'confidence': confidence, 'scores': {k: float(v) for k, v in enumerate(probs)}}
-            except Exception as e:
-                print('Error running skin model inference:', e)
-                prediction = classify_skin_image(img_array, file.filename)
-        else:
-            prediction = classify_skin_image(img_array, file.filename)
-        
-        disease_key = prediction['class']
-        confidence = prediction['confidence']
-        disease_info = SKIN_DISEASE_INFO.get(disease_key, SKIN_DISEASE_INFO['nevus'])
-        
-        return jsonify({
-            "disease": disease_info['name'],
-            "confidence": confidence,
-            "description": disease_info['description'],
-            "advice": disease_info['advice'],
-            "class": disease_key
-        })
-    
-    except Exception as e:
-        print(f"Error processing image: {e}")
-        return jsonify({"error": f"Image processing failed: {str(e)}"}), 500
-
-def classify_skin_image(img_array, filename):
-    """Analyze skin disease from image using color classification."""
-    try:
-        img = img_array[0]
-        
-        # Extract average colors (0-255 scale)
-        red = np.mean(img[:, :, 0])
-        green = np.mean(img[:, :, 1])
-        blue = np.mean(img[:, :, 2])
-        
-        # Brightness (0-1 scale)
-        brightness = (red + green + blue) / (3.0 * 255.0)
-        
-        classes = ['melanoma', 'nevus', 'basal_cell', 'actinic_keratosis', 'benign_keratosis', 'dermatofibroma', 'vascular_lesion']
-        scores = {}
-        
-        # MELANOMA: Very dark, brown-black
-        # RGB < 100, red dominant
-        if brightness < 0.35 and red > green and red > blue:
-            scores['melanoma'] = 80
-        elif brightness < 0.40:
-            scores['melanoma'] = 60
-        else:
-            scores['melanoma'] = 20
-        
-        # NEVUS: Brown tone, medium darkness
-        # 90-180 red, 70-140 green, less blue
-        if 90 <= red <= 180 and 70 <= green <= 140 and green < red:
-            scores['nevus'] = 85
-        elif 0.30 < brightness < 0.65:
-            scores['nevus'] = 65
-        else:
-            scores['nevus'] = 25
-        
-        # BASAL CELL: Black/very dark, uniform
-        # All channels very low
-        if brightness < 0.25:
-            scores['basal_cell'] = 90
-        elif brightness < 0.35 and abs(red-green) < 10:
-            scores['basal_cell'] = 75
-        else:
-            scores['basal_cell'] = 20
-        
-        # ACTINIC KERATOSIS: Bright red/pink, scaly
-        # Red > 150, Green < 140, Blue < 100
-        if red > 150 and green < 140 and brightness > 0.50:
-            scores['actinic_keratosis'] = 85
-        elif brightness > 0.55 and red > green:
-            scores['actinic_keratosis'] = 65
-        else:
-            scores['actinic_keratosis'] = 25
-        
-        # BENIGN KERATOSIS: Very bright, yellow-tan
-        # All high (200+), Red > Green > Blue
-        if brightness > 0.70:
-            scores['benign_keratosis'] = 85
-        elif brightness > 0.65 and red > green:
-            scores['benign_keratosis'] = 75
-        else:
-            scores['benign_keratosis'] = 25
-        
-        # DERMATOFIBROMA: Mid-tone red-brown
-        # 100-160 red, 70-130 green, similar to nevus but redder
-        if 100 <= red <= 160 and 70 <= green <= 130 and red > green and red - green > 15:
-            scores['dermatofibroma'] = 80
-        elif 0.40 < brightness < 0.65 and red > green:
-            scores['dermatofibroma'] = 65
-        else:
-            scores['dermatofibroma'] = 25
-        
-        # VASCULAR LESION: Red or purple
-        # Red high, Blue moderate to high
-        if red > 180 and blue > 80:
-            scores['vascular_lesion'] = 85
-        elif red > 160 and red > green:
-            scores['vascular_lesion'] = 70
-        else:
-            scores['vascular_lesion'] = 25
-        
-        # Find best match
-        best_class = max(scores, key=scores.get)
-        max_score = scores[best_class]
-        
-        # Convert to confidence (0-1)
-        confidence = min(0.95, max(0.30, max_score / 100.0))
-        
-        # Normalize all scores to probabilities
-        total = sum(scores.values())
-        normalized_scores = {k: float(v / total) for k, v in scores.items()}
-        
-        return {
-            'class': best_class,
-            'confidence': float(confidence),
-            'scores': normalized_scores
-        }
-    except Exception as e:
-        print(f"Error in classify_skin_image: {e}")
-        return {
-            'class': 'nevus',
-            'confidence': 0.5,
-            'scores': {c: 1.0/7 for c in ['melanoma', 'nevus', 'basal_cell', 'actinic_keratosis', 'benign_keratosis', 'dermatofibroma', 'vascular_lesion']}
-        }
 
 # ===== ADMIN ENDPOINTS =====
 @app.route('/api/results', methods=['GET'])
@@ -1162,16 +1236,6 @@ def get_results():
     results = get_all_health_results()
     return jsonify(results)
 
-
-@app.route('/skin-model-status', methods=['GET'])
-def skin_model_status():
-    """Return status about optional Keras skin model."""
-    return jsonify({
-        'loaded': SKIN_MODEL is not None,
-        'has_class_map': SKIN_CLASS_MAP is not None,
-        'model_path': next((p for p in SKIN_MODEL_PATHS if os.path.exists(p)), None),
-        'classes_path': SKIN_CLASSES_PATH if os.path.exists(SKIN_CLASSES_PATH) else None
-    })
 
 @app.route('/api/results/by-name/<name>', methods=['GET'])
 def get_results_by_name(name):
@@ -1190,6 +1254,12 @@ def clear_results():
         return jsonify({"message": "All results cleared successfully"})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+
+# === DEBUG: Print all registered routes at startup ===
+print('Registered routes:')
+for rule in app.url_map.iter_rules():
+    print(rule)
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=False, use_reloader=False)

@@ -1265,5 +1265,396 @@
       "Age": 35,
       "Pregnancies": 4
     }
+  },
+  {
+    "name": "Test user",
+    "disease": "diabetes",
+    "timestamp": "2026-04-01 22:28:43",
+    "prediction": 0,
+    "probability": 0.03952115401625633,
+    "inputs": {
+      "Glucose": 120,
+      "BMI": 25,
+      "Age": 35,
+      "Pregnancies": 2
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "diabetes",
+    "timestamp": "2026-04-01 22:29:11",
+    "prediction": 0,
+    "probability": 0.03952115401625633,
+    "inputs": {
+      "Glucose": 120,
+      "BMI": 25,
+      "Age": 35,
+      "Pregnancies": 2
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "heart",
+    "timestamp": "2026-04-01 22:30:34",
+    "prediction": 1,
+    "probability": 0.6773229241371155,
+    "inputs": {
+      "age": 54,
+      "sex": 1,
+      "cp": 0,
+      "trestbps": 130,
+      "chol": 246,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 150,
+      "exang": 0,
+      "oldpeak": 1.5,
+      "slope": 0,
+      "ca": 0,
+      "thal": 1
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "heart",
+    "timestamp": "2026-04-01 22:31:23",
+    "prediction": 1,
+    "probability": 0.6680476665496826,
+    "inputs": {
+      "age": 54,
+      "sex": 0,
+      "cp": 0,
+      "trestbps": 130,
+      "chol": 246,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 150,
+      "exang": 0,
+      "oldpeak": 1.5,
+      "slope": 0,
+      "ca": 0,
+      "thal": 1
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "heart",
+    "timestamp": "2026-04-01 22:31:44",
+    "prediction": 0,
+    "probability": 0.441650927066803,
+    "inputs": {
+      "age": 54,
+      "sex": 0,
+      "cp": 0,
+      "trestbps": 130,
+      "chol": 246,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 200,
+      "exang": 0,
+      "oldpeak": 1.5,
+      "slope": 0,
+      "ca": 0,
+      "thal": 1
+    }
+  },
+  {
+    "name": "Test user 2",
+    "disease": "heart",
+    "timestamp": "2026-04-01 22:32:39",
+    "prediction": 0,
+    "probability": 0.42046546936035156,
+    "inputs": {
+      "age": 54,
+      "sex": 0,
+      "cp": 0,
+      "trestbps": 150,
+      "chol": 246,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 300,
+      "exang": 0,
+      "oldpeak": 1.5,
+      "slope": 0,
+      "ca": 1,
+      "thal": 1
+    }
+  },
+  {
+    "name": "Test user 2",
+    "disease": "heart",
+    "timestamp": "2026-04-01 22:36:56",
+    "prediction": 0,
+    "probability": 0.24321024119853973,
+    "inputs": {
+      "age": 68,
+      "sex": 1,
+      "cp": 0,
+      "trestbps": 180,
+      "chol": 350,
+      "fbs": 1,
+      "restecg": 1,
+      "thalach": 100,
+      "exang": 1,
+      "oldpeak": 4,
+      "slope": 1,
+      "ca": 3,
+      "thal": 2
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "heart",
+    "timestamp": "2026-04-01 22:41:10",
+    "prediction": 0,
+    "probability": 0.20314031839370728,
+    "inputs": {
+      "age": 75,
+      "sex": 1,
+      "cp": 0,
+      "trestbps": 190,
+      "chol": 400,
+      "fbs": 1,
+      "restecg": 1,
+      "thalach": 90,
+      "exang": 1,
+      "oldpeak": 6,
+      "slope": 1,
+      "ca": 3,
+      "thal": 2
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "diabetes",
+    "timestamp": "2026-04-01 22:45:08",
+    "prediction": 1,
+    "probability": 0.9885730743408203,
+    "inputs": {
+      "Glucose": 200,
+      "BMI": 35,
+      "Age": 60,
+      "Pregnancies": 8
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "heart",
+    "timestamp": "2026-04-01 22:48:39",
+    "prediction": 0,
+    "probability": 0.17380335927009583,
+    "inputs": {
+      "age": 75,
+      "sex": 0,
+      "cp": 0,
+      "trestbps": 190,
+      "chol": 400,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 90,
+      "exang": 0,
+      "oldpeak": 6,
+      "slope": 0,
+      "ca": 3,
+      "thal": 1
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "heart",
+    "timestamp": "2026-04-01 22:49:59",
+    "prediction": 0,
+    "probability": 0.20796623826026917,
+    "inputs": {
+      "age": 75,
+      "sex": 1,
+      "cp": 1,
+      "trestbps": 190,
+      "chol": 400,
+      "fbs": 1,
+      "restecg": 1,
+      "thalach": 90,
+      "exang": 1,
+      "oldpeak": 6,
+      "slope": 1,
+      "ca": 3,
+      "thal": 2
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "heart",
+    "timestamp": "2026-04-01 22:50:34",
+    "prediction": 0,
+    "probability": 0.3925822377204895,
+    "inputs": {
+      "age": 75,
+      "sex": 0,
+      "cp": 3,
+      "trestbps": 190,
+      "chol": 400,
+      "fbs": 1,
+      "restecg": 2,
+      "thalach": 90,
+      "exang": 1,
+      "oldpeak": 6,
+      "slope": 2,
+      "ca": 3,
+      "thal": 3
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "heart",
+    "timestamp": "2026-04-01 22:55:45",
+    "prediction": 0,
+    "probability": 0.31733936071395874,
+    "inputs": {
+      "age": 75,
+      "sex": 0,
+      "cp": 1,
+      "trestbps": 190,
+      "chol": 400,
+      "fbs": 0,
+      "restecg": 1,
+      "thalach": 90,
+      "exang": 1,
+      "oldpeak": 6,
+      "slope": 1,
+      "ca": 3,
+      "thal": 2
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "heart",
+    "timestamp": "2026-04-01 22:58:38",
+    "prediction": 0,
+    "probability": 0.3925822377204895,
+    "inputs": {
+      "age": 75,
+      "sex": 0,
+      "cp": 3,
+      "trestbps": 190,
+      "chol": 400,
+      "fbs": 1,
+      "restecg": 2,
+      "thalach": 90,
+      "exang": 1,
+      "oldpeak": 6,
+      "slope": 2,
+      "ca": 3,
+      "thal": 3
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "heart",
+    "timestamp": "2026-04-01 23:07:38",
+    "prediction": 0,
+    "probability": 0.17380335927009583,
+    "inputs": {
+      "age": 75,
+      "sex": 0,
+      "cp": 0,
+      "trestbps": 190,
+      "chol": 400,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 90,
+      "exang": 0,
+      "oldpeak": 6,
+      "slope": 0,
+      "ca": 3,
+      "thal": 1
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "heart",
+    "timestamp": "2026-04-01 23:32:20",
+    "prediction": 0,
+    "probability": 0.17380335927009583,
+    "inputs": {
+      "age": 75,
+      "sex": 0,
+      "cp": 0,
+      "trestbps": 190,
+      "chol": 400,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 90,
+      "exang": 0,
+      "oldpeak": 6,
+      "slope": 0,
+      "ca": 3,
+      "thal": 1
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "heart",
+    "timestamp": "2026-04-01 23:32:49",
+    "prediction": 1,
+    "probability": 0.5374161601066589,
+    "inputs": {
+      "age": 75,
+      "sex": 1,
+      "cp": 3,
+      "trestbps": 190,
+      "chol": 400,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 150,
+      "exang": 0,
+      "oldpeak": 6,
+      "slope": 2,
+      "ca": 3,
+      "thal": 1
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "heart",
+    "timestamp": "2026-04-01 23:33:54",
+    "prediction": 0,
+    "probability": 0.2358693927526474,
+    "inputs": {
+      "age": 75,
+      "sex": 0,
+      "cp": 0,
+      "trestbps": 190,
+      "chol": 400,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 150,
+      "exang": 0,
+      "oldpeak": 6,
+      "slope": 0,
+      "ca": 3,
+      "thal": 1
+    }
+  },
+  {
+    "name": "Test user",
+    "disease": "heart",
+    "timestamp": "2026-04-01 23:38:14",
+    "prediction": 0,
+    "probability": 0.2358693927526474,
+    "inputs": {
+      "age": 75,
+      "sex": 0,
+      "cp": 0,
+      "trestbps": 190,
+      "chol": 400,
+      "fbs": 0,
+      "restecg": 0,
+      "thalach": 150,
+      "exang": 0,
+      "oldpeak": 6,
+      "slope": 0,
+      "ca": 3,
+      "thal": 1
+    }
   }
 ]

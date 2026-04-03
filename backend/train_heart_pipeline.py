@@ -379,7 +379,7 @@ def predict_heart_disease(input_data_dict: Dict[str, Any], model_path: str = MOD
 
     if probability < 0.30:
         risk_level = "Low"
-    elif probability <= 0.70:
+    elif probability <= 0.5:
         risk_level = "Medium"
     else:
         risk_level = "High"
