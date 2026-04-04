@@ -6,6 +6,7 @@
   <title>Health History & Trends</title>
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
   <style>
     body {
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -197,6 +198,25 @@
       color: #aaf3e9;
       margin: 18px 0;
     }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 24px;
+      margin-top: 24px;
+    }
+    .chart-wrapper {
+      background: rgba(255,255,255,0.04);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,0.08);
+      min-height: 320px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .chart-wrapper canvas {
+      max-height: 280px;
+    }
   </style>
 </head>
 <body>
@@ -227,7 +247,23 @@
     <!-- Future Graphs Section -->
     <div class="card">
       <h2><i class="fas fa-chart-pie"></i> Analytics & Graphs</h2>
-      <div class="graph-placeholder">
+      <div id="charts-container">
+        <div class="charts-grid">
+          <div class="chart-wrapper">
+            <canvas id="riskScoreChart"></canvas>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="glucoseChart"></canvas>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="bpChart"></canvas>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="bmiChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div id="charts-placeholder" class="graph-placeholder">
         <i class="fas fa-chart-pie" style="font-size: 2rem; opacity: 0.6;"></i>
         <p style="margin: 12px 0 0 0;">Graph visualizations coming soon</p>
         <small style="color: rgba(255,255,255,0.6);">Track more assessments to unlock insights and trends visualization</small>
@@ -240,6 +276,134 @@
     const reportsList = document.getElementById('reports-list');
     const trendsContent = document.getElementById('trends-content');
     const loading = document.getElementById('loading');
+    const chartsContainer = document.getElementById('charts-container');
+    const chartsPlaceholder = document.getElementById('charts-placeholder');
+    
+    // Chart instances for cleanup
+    let chartInstances = {};
+
+    // Create line chart
+    function createLineChart(canvasId, label, data, borderColor, backgroundColor) {
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      
+      // Destroy existing chart if it exists
+      if (chartInstances[canvasId]) {
+        chartInstances[canvasId].destroy();
+      }
+
+      const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: data.labels,
+          datasets: [{
+            label: label,
+            data: data.values,
+            borderColor: borderColor,
+            backgroundColor: backgroundColor,
+            borderWidth: 2,
+            fill: true,
+            tension: 0.4,
+            pointRadius: 5,
+            pointBackgroundColor: borderColor,
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointHoverRadius: 7,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: {
+              labels: {
+                color: '#fff',
+                font: { size: 12, weight: '600' },
+                padding: 12,
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: false,
+              ticks: {
+                color: 'rgba(255,255,255,0.7)',
+                font: { size: 11 }
+              },
+              grid: {
+                color: 'rgba(255,255,255,0.1)',
+                drawBorder: false
+              }
+            },
+            x: {
+              ticks: {
+                color: 'rgba(255,255,255,0.7)',
+                font: { size: 11 }
+              },
+              grid: {
+                color: 'rgba(255,255,255,0.1)',
+                drawBorder: false
+              }
+            }
+          }
+        }
+      });
+      
+      chartInstances[canvasId] = chart;
+      return chart;
+    }
+
+    // Render charts from reports
+    function renderCharts(reports) {
+      if (!reports || reports.length < 2) {
+        chartsContainer.style.display = 'none';
+        chartsPlaceholder.style.display = 'block';
+        return;
+      }
+
+      chartsContainer.style.display = 'block';
+      chartsPlaceholder.style.display = 'none';
+
+      // Sort reports by date (oldest first)
+      const sortedReports = [...reports].reverse();
+
+      // Prepare data for each chart
+      const labels = sortedReports.map((r, i) => {
+        const date = new Date(r.created_at);
+        return `${date.getMonth() + 1}/${date.getDate()}`;
+      });
+
+      // Risk Score Chart
+      const riskScoreData = {
+        labels: labels,
+        values: sortedReports.map(r => (r.risk_score || 0) * 100)
+      };
+      createLineChart('riskScoreChart', 'Overall Risk Score (%)', riskScoreData, '#ff6b6b', 'rgba(255, 107, 107, 0.1)');
+
+      // Glucose Chart
+      const glucoseData = {
+        labels: labels,
+        values: sortedReports.map(r => r.user_glucose || 0)
+      };
+      createLineChart('glucoseChart', 'Glucose Level (mg/dL)', glucoseData, '#ffa94d', 'rgba(255, 169, 77, 0.1)');
+
+      // Blood Pressure Chart (extract systolic)
+      const bpData = {
+        labels: labels,
+        values: sortedReports.map(r => {
+          if (!r.user_bp) return 0;
+          const bp = String(r.user_bp);
+          return parseFloat(bp.split('/')[0]) || 0;
+        })
+      };
+      createLineChart('bpChart', 'Blood Pressure - Systolic (mmHg)', bpData, '#4ecdc4', 'rgba(78, 205, 196, 0.1)');
+
+      // BMI Chart
+      const bmiData = {
+        labels: labels,
+        values: sortedReports.map(r => r.user_bmi || 0)
+      };
+      createLineChart('bmiChart', 'BMI (kg/m²)', bmiData, '#a8dadc', 'rgba(168, 218, 220, 0.1)');
+    }
 
     // Format risk value for display
     function formatRiskValue(value) {
@@ -411,6 +575,9 @@
           reportsHtml += renderReport(report);
         }
         reportsList.innerHTML = reportsHtml;
+
+        // Render charts for all reports
+        renderCharts(reports);
 
         // Load trends from the last two reports
         if (reports.length >= 2) {
