@@ -17,7 +17,7 @@ import joblib
 # === Import new health risk engine ===
 
 from health_risk_engine.engine import calculate_health_risk
-from health_risk_engine.explanation import explain_risk
+from health_risk_engine.explanation import explain_risk, generate_advanced_insights
 from health_risk_engine.report_storage import get_report_storage
 from health_risk_engine.pdf_generator import get_pdf_generator
 
@@ -72,14 +72,24 @@ def api_health_risk():
         user_id = user_data.get('user_id') or user_data.get('session_id')
         comparison = None
         message = None
+        insights = []
+        previous_report = None
+        
         if user_id:
             storage = get_report_storage()
-            last_report = storage.get_last_report(user_id)
-            comparison = compare_with_previous(last_report, user_data, risk_score)
+            previous_report = storage.get_last_report(user_id)
+            comparison = compare_with_previous(previous_report, user_data, risk_score)
+            
+            # Generate advanced insights
+            insights = generate_advanced_insights(risk_results, user_data, previous_report)
+            
             if comparison is None:
                 message = "This is your first report. Future reports will show trends and improvements."
+            else:
+                message = "Comparing with your previous assessment..."
         else:
             message = "Health tracking started. Future reports will show trends."
+            insights = generate_advanced_insights(risk_results, user_data, None)
         
         return jsonify({
             "risks": risk_results,
@@ -87,7 +97,8 @@ def api_health_risk():
             "explanations": explanations,
             "recommendations": recommendations,
             "comparison": comparison,
-            "message": message
+            "message": message,
+            "insights": insights
         })
     except Exception as e:
         error_msg = f"Error calculating health risk: {str(e)}"

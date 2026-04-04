@@ -133,6 +133,23 @@
     .recommend-list li {
       margin-bottom: 6px;
     }
+    .insights-container {
+      background: rgba(255,255,255,0.04);
+      border-left: 4px solid #4ecdc4;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .insight-item {
+      padding: 10px 0;
+      color: #fff;
+      line-height: 1.5;
+      font-size: 0.95rem;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .insight-item:last-child {
+      border-bottom: none;
+    }
     .section-title {
       font-size: 1.1rem;
       font-weight: 700;
@@ -250,6 +267,7 @@
       <div class="card results-section" id="results-card" style="display:none">
         <h2>Your Health Risk Results</h2>
         <div id="risk-results"></div>
+        <div id="smart-insights" style="margin-top: 24px;"></div>
         <div id="risk-explanation"></div>
         <div id="risk-recommend"></div>
       </div>
@@ -494,6 +512,7 @@
         const recommendations = Array.isArray(data.recommendations) ? data.recommendations : null;
         const comparison = data.comparison || null;
         const message = data.message || '';
+        const insights = Array.isArray(data.insights) ? data.insights : [];
         lastRiskScore = data.risk_score ?? null;
         let html = '';
         
@@ -507,6 +526,20 @@
         html += '</div>';
         
         riskResults.innerHTML = html;
+        
+        // Render Smart Insights
+        const smartInsightsDiv = document.getElementById('smart-insights');
+        if (insights && insights.length > 0) {
+          let insightsHtml = '<div class="insights-container">';
+          insightsHtml += '<div class="section-title"><i class="fas fa-lightbulb"></i> Smart Insights</div>';
+          for (const insight of insights) {
+            insightsHtml += `<div class="insight-item">${insight}</div>`;
+          }
+          insightsHtml += '</div>';
+          smartInsightsDiv.innerHTML = insightsHtml;
+        } else {
+          smartInsightsDiv.innerHTML = '';
+        }
         
         // Risk Factors Section
         let factorsHtml = '';
