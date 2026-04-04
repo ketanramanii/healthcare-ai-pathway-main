@@ -20,6 +20,7 @@ from health_risk_engine.engine import calculate_health_risk
 from health_risk_engine.explanation import explain_risk, generate_advanced_insights
 from health_risk_engine.report_storage import get_report_storage
 from health_risk_engine.pdf_generator import get_pdf_generator
+from health_risk_engine.pdf_parser import get_pdf_parser
 
 app = Flask(__name__, static_folder='../template', static_url_path='/template')
 # Configure CORS - allow all origins for local development
@@ -32,12 +33,121 @@ CORS(app,
 # ===== BASE CONFIG =====
 base_dir = os.path.dirname(os.path.abspath(__file__))
 
+# File upload configuration
+UPLOAD_FOLDER = os.path.join(base_dir, 'uploads')
+ALLOWED_EXTENSIONS = {'pdf', 'txt'}
+MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
+
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE
+
+
+def allowed_file(filename):
+    """Check if file extension is allowed."""
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
 # === Dashboard Routes ===
 @app.route('/dashboard')
 def dashboard():
     """Serve the unified health dashboard from the backend."""
     template_dir = os.path.join(base_dir, '..', 'template')
     return send_from_directory(template_dir, 'unified-health-dashboard.html')
+
+
+# === File Upload & Parsing API ===
+@app.route('/api/parse-report', methods=['POST', 'OPTIONS'])
+def api_parse_report():
+    """
+    Upload and parse medical report to extract health metrics.
+    Supports PDF and text files.
+    """
+    print(f"[DEBUG] api_parse_report called: method={request.method}")
+    
+    if request.method == 'OPTIONS':
+        print("[DEBUG] Handling OPTIONS request")
+        return '', 200
+    
+    print(f"[DEBUG] Processing POST request")
+    print(f"[DEBUG] request.files keys: {list(request.files.keys())}")
+    
+    try:
+        # Check for file in request
+        if 'file' not in request.files:
+            print("[DEBUG] No 'file' in request.files")
+            return jsonify({"error": "No file provided"}), 400
+        
+        file = request.files['file']
+        print(f"[DEBUG] File received: {file.filename}")
+        
+        if file.filename == '':
+            print("[DEBUG] Empty filename")
+            return jsonify({"error": "No file selected"}), 400
+        
+        if not allowed_file(file.filename):
+            print(f"[DEBUG] File not allowed: {file.filename}")
+            return jsonify({"error": f"File type not allowed. Allowed: {', '.join(ALLOWED_EXTENSIONS)}"}), 400
+        
+        # Save file temporarily
+        filename = secure_filename(file.filename)
+        timestamp = str(int(time.time()))
+        filename = f"{timestamp}_{filename}"
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        print(f"[DEBUG] Saving file to: {filepath}")
+        file.save(filepath)
+        
+        try:
+            # Parse the file based on extension
+            parser = get_pdf_parser()
+            print(f"[DEBUG] Parser initialized")
+            
+            if filename.lower().endswith('.pdf'):
+                metrics = parser.extract_from_pdf(filepath)
+            else:
+                # Text file - read and extract
+                with open(filepath, 'r', encoding='utf-8') as f:
+                    text = f.read()
+                metrics = parser.extract_metrics(text)
+            
+            print(f"[DEBUG] Extracted metrics: {list(metrics.keys())}")
+            
+            # Safely remove the temporary file
+            try:
+                os.remove(filepath)
+            except:
+                pass
+            
+            # Check for errors in parsing
+            if 'error' in metrics:
+                print(f"[DEBUG] Error in metrics: {metrics['error']}")
+                return jsonify(metrics), 400
+            
+            result = {
+                "success": True,
+                "metrics": metrics,
+                "message": f"Successfully extracted {len(metrics)} metrics from report"
+            }
+            print(f"[DEBUG] Returning success: {result['message']}")
+            return jsonify(result)
+        
+        except Exception as parse_err:
+            # Clean up file on error
+            try:
+                os.remove(filepath)
+            except:
+                pass
+            
+            error_msg = f"Error parsing report: {str(parse_err)}"
+            print(f"[ERROR] {error_msg}")
+            traceback.print_exc()
+            return jsonify({"error": error_msg}), 500
+    
+    except Exception as e:
+        error_msg = f"Error processing upload: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        traceback.print_exc()
+        return jsonify({"error": error_msg}), 500
+
 
 # === Unified Health Risk API ===
 @app.route('/api/health-risk', methods=['OPTIONS'])

@@ -257,6 +257,70 @@
             <label for="symptoms">Symptoms (optional)</label>
             <textarea id="symptoms" name="symptoms" rows="2" placeholder="Describe any symptoms..."></textarea>
           </div>
+
+          <!-- Import Report Section -->
+          <div style="border-top: 1px solid rgba(255,255,255,0.2); padding-top: 16px; margin-top: 16px;">
+            <h3 style="color: #aaf3e9; margin-top: 0; font-size: 0.95rem;">📄 Import Medical Report (Optional)</h3>
+            <p style="font-size: 0.85rem; color: rgba(255,255,255,0.7); margin: 8px 0;">Upload a PDF or text report to auto-fill your health data.</p>
+            
+            <!-- File Upload -->
+            <div class="form-group">
+              <label for="report-file">Upload Report</label>
+              <div style="display: flex; gap: 10px; align-items: center;">
+                <input type="file" id="report-file" name="report-file" accept=".pdf,.txt" style="flex: 1; padding: 10px; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; background: rgba(0,0,0,0.3); color: #fff;">
+                <button type="button" id="upload-btn" class="btn" style="padding: 10px 16px; white-space: nowrap;">Upload & Parse</button>
+              </div>
+              <div id="upload-status" class="error-msg" style="display: none; margin-top: 8px;"></div>
+            </div>
+
+            <!-- Extracted Metrics Display -->
+            <div id="extracted-metrics" style="display: none; background: rgba(169, 243, 233, 0.1); border: 1px solid rgba(169, 243, 233, 0.3); border-radius: 8px; padding: 12px; margin: 12px 0;">
+              <p style="color: #aaf3e9; margin: 0 0 12px 0; font-weight: 600; font-size: 0.9rem;">✅ Metrics Extracted from Report:</p>
+              <div id="extracted-list" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.85rem;"></div>
+              <button type="button" id="clear-extracted-btn" style="margin-top: 12px; padding: 6px 12px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; color: #fff; cursor: pointer; font-size: 0.85rem;">Clear Extracted Data</button>
+            </div>
+          </div>
+
+          <!-- Family Medical History -->
+          <div style="border-top: 1px solid rgba(255,255,255,0.2); padding-top: 16px; margin-top: 16px;">
+            <h3 style="color: #aaf3e9; margin-top: 0; font-size: 0.95rem;">👨‍👩‍👧 Family Medical History</h3>
+            
+            <div class="form-group">
+              <label>Heart Disease in Family</label>
+              <select id="family-heart-disease" name="family-heart-disease">
+                <option value="">Select...</option>
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+                <option value="unknown">Unknown</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Diabetes in Family</label>
+              <select id="family-diabetes" name="family-diabetes">
+                <option value="">Select...</option>
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+                <option value="unknown">Unknown</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Hypertension in Family</label>
+              <select id="family-hypertension" name="family-hypertension">
+                <option value="">Select...</option>
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+                <option value="unknown">Unknown</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="family-notes">Additional Family History Notes (optional)</label>
+              <textarea id="family-notes" name="family-notes" rows="2" placeholder="Any other relevant family medical history..."></textarea>
+            </div>
+          </div>
+
           <button type="submit" class="btn" id="submit-btn">Assess My Risk</button>
         </form>
         <div id="form-error" class="error-msg" style="display:none"></div>
@@ -380,7 +444,13 @@
         glucose: formData.get('glucose') ? Number(formData.get('glucose')) : undefined,
         smoking: formData.get('smoking'),
         exercise: formData.get('exercise'),
-        symptoms: formData.get('symptoms') || undefined
+        symptoms: formData.get('symptoms') || undefined,
+        family_history: {
+          heart_disease: formData.get('family-heart-disease') || undefined,
+          diabetes: formData.get('family-diabetes') || undefined,
+          hypertension: formData.get('family-hypertension') || undefined,
+          notes: formData.get('family-notes') || undefined
+        }
       };
     }
 
@@ -481,6 +551,155 @@
       html += '</ul>';
       return html;
     }
+
+    // --- File Upload & Parsing Handler --- //
+    const uploadBtn = document.getElementById('upload-btn');
+    const reportFile = document.getElementById('report-file');
+    const uploadStatus = document.getElementById('upload-status');
+    const extractedMetrics = document.getElementById('extracted-metrics');
+    const extractedList = document.getElementById('extracted-list');
+    const clearExtractedBtn = document.getElementById('clear-extracted-btn');
+
+    // Mapping of extracted field names to form field IDs
+    const fieldMapping = {
+      'glucose': 'glucose',
+      'hba1c': 'hba1c',
+      'blood_pressure': 'bp',
+      'total_cholesterol': 'total-cholesterol',
+      'ldl': 'ldl',
+      'hdl': 'hdl',
+      'triglycerides': 'triglycerides',
+      'bmi': 'bmi',
+      'weight': 'weight',
+      'height': 'height'
+    };
+
+    uploadBtn.addEventListener('click', async function(e) {
+      e.preventDefault();
+      
+      if (!reportFile.files || reportFile.files.length === 0) {
+        showUploadStatus('Please select a file first', 'error');
+        return;
+      }
+
+      const file = reportFile.files[0];
+      
+      // Validate file type
+      if (!file.name.toLowerCase().match(/\.(pdf|txt)$/)) {
+        showUploadStatus('Please upload a PDF or TXT file', 'error');
+        return;
+      }
+
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = 'Uploading...';
+      uploadStatus.style.display = 'none';
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      try {
+        const response = await fetch(BACKEND_URL + '/api/parse-report', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.error) {
+          showUploadStatus(`Error: ${data.error || 'Failed to parse report'}`, 'error');
+          uploadBtn.disabled = false;
+          uploadBtn.textContent = 'Upload & Parse';
+          return;
+        }
+
+        if (!data.metrics) {
+          showUploadStatus('No metrics could be extracted from the report', 'error');
+          uploadBtn.disabled = false;
+          uploadBtn.textContent = 'Upload & Parse';
+          return;
+        }
+
+        // Display extracted metrics
+        displayExtractedMetrics(data.metrics);
+        showUploadStatus(`Successfully extracted ${Object.keys(data.metrics).filter(k => k !== 'extracted_text_preview' && k !== 'error').length} metrics`, 'success');
+        
+        // Auto-fill form fields
+        autofillFormFields(data.metrics);
+        
+        reportFile.value = ''; // Clear file input
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = 'Upload & Parse';
+
+      } catch (error) {
+        console.error('Upload error:', error);
+        showUploadStatus(`Connection error: ${error.message}`, 'error');
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = 'Upload & Parse';
+      }
+    });
+
+    function showUploadStatus(message, type) {
+      uploadStatus.textContent = message;
+      uploadStatus.style.display = 'block';
+      uploadStatus.style.backgroundColor = type === 'error' ? 'rgba(255,107,107,0.13)' : 'rgba(76, 205, 196, 0.13)';
+      uploadStatus.style.borderLeftColor = type === 'error' ? '#ff6b6b' : '#4ecdc4';
+      uploadStatus.style.color = type === 'error' ? '#ffd6d6' : '#aaf3e9';
+    }
+
+    function displayExtractedMetrics(metrics) {
+      const filtered = Object.entries(metrics).filter(([key]) => !['extracted_text_preview', 'error'].includes(key));
+      
+      if (filtered.length === 0) {
+        extractedMetrics.style.display = 'none';
+        return;
+      }
+
+      extractedList.innerHTML = filtered.map(([key, value]) => `
+        <div>
+          <strong>${humanizeKey(key)}:</strong><br>
+          <span style="color: #aaf3e9;">${formatValue(value)}</span>
+        </div>
+      `).join('');
+      
+      extractedMetrics.style.display = 'block';
+    }
+
+    function humanizeKey(key) {
+      return key
+        .split('_')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
+    }
+
+    function formatValue(value) {
+      if (typeof value === 'number') {
+        return value.toFixed(1);
+      }
+      return value;
+    }
+
+    function autofillFormFields(metrics) {
+      const mapping = {
+        'glucose': 'glucose',
+        'bmi': 'bmi',
+        'blood_pressure': 'bp'
+      };
+
+      Object.entries(mapping).forEach(([metricKey, formId]) => {
+        if (metrics[metricKey] && document.getElementById(formId)) {
+          document.getElementById(formId).value = metrics[metricKey];
+        }
+      });
+    }
+
+    clearExtractedBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      reportFile.value = '';
+      extractedMetrics.style.display = 'none';
+      uploadStatus.style.display = 'none';
+      uploadBtn.textContent = 'Upload & Parse';
+      uploadBtn.disabled = false;
+    });
 
     // --- Form Submission Handler --- //
     form.addEventListener('submit', async function(e) {
