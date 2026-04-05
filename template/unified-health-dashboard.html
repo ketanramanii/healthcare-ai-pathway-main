@@ -203,6 +203,11 @@
       <div class="card">
         <h2>Enter Your Health Information</h2>
         <form id="risk-form" autocomplete="off">
+          <!-- Patient Name -->
+          <div class="form-group">
+            <label for="name">Patient Name <span style="color:#ffb3b3">*</span></label>
+            <input type="text" id="name" name="name" required placeholder="e.g. Rahul Sharma">
+          </div>
           <!-- Age -->
           <div class="form-group">
             <label for="age">Age <span style="color:#ffb3b3">*</span></label>
@@ -436,6 +441,7 @@
       }
       return {
         user_id: userId,
+        name: formData.get('name') || 'Anonymous',
         age: Number(formData.get('age')),
         sex: genderToNum(formData.get('gender')),
         gender: formData.get('gender'),
@@ -552,6 +558,39 @@
       return html;
     }
 
+    // --- Restore Metrics from localStorage on Page Load --- //
+    window.addEventListener('load', function() {
+      const savedMetricsJSON = localStorage.getItem('healthMetrics');
+      if (savedMetricsJSON) {
+        try {
+          const savedMetrics = JSON.parse(savedMetricsJSON);
+          const timestamp = localStorage.getItem('metricsTimestamp');
+          
+          // Check if metrics are still valid (less than 5 minutes old)
+          if (timestamp) {
+            const savedTime = new Date(timestamp).getTime();
+            const now = new Date().getTime();
+            const ageMinutes = (now - savedTime) / (1000 * 60);
+            
+            if (ageMinutes < 5) {
+              console.log(`✓ Restoring saved metrics from ${ageMinutes.toFixed(1)} minutes ago`);
+              console.log('Saved metrics:', savedMetrics);
+              // Display extracted metrics on the page
+              displayExtractedMetrics(savedMetrics);
+              // Auto-fill form fields
+              autofillFormFields(savedMetrics);
+            } else {
+              console.log('Saved metrics expired (older than 5 minutes)');
+              localStorage.removeItem('healthMetrics');
+              localStorage.removeItem('metricsTimestamp');
+            }
+          }
+        } catch (err) {
+          console.error('Error restoring saved metrics:', err);
+        }
+      }
+    });
+
     // --- File Upload & Parsing Handler --- //
     const uploadBtn = document.getElementById('upload-btn');
     const reportFile = document.getElementById('report-file');
@@ -662,6 +701,12 @@
       `).join('');
       
       extractedMetrics.style.display = 'block';
+      
+      // AUTO-SAVE metrics to localStorage immediately (persist even if user closes modal)
+      console.log('Auto-saving extracted metrics to localStorage:', metrics);
+      localStorage.setItem('healthMetrics', JSON.stringify(metrics));
+      localStorage.setItem('metricsTimestamp', new Date().toISOString());
+      console.log('✓ Metrics saved to localStorage');
     }
 
     function humanizeKey(key) {
@@ -679,17 +724,127 @@
     }
 
     function autofillFormFields(metrics) {
+      // Comprehensive field mapping for unified dashboard
       const mapping = {
-        'glucose': 'glucose',
-        'bmi': 'bmi',
-        'blood_pressure': 'bp'
+        'name': 'name',                 // Patient name (might not have form field)
+        'age': 'age',                   // Age
+        'gender': 'gender',             // Gender
+        'glucose': 'glucose',           // Glucose level
+        'bmi': 'bmi',                   // BMI
+        'blood_pressure': 'bp',         // Blood pressure
+        'hba1c': 'hba1c',              // HbA1c
+        'total_cholesterol': 'total-cholesterol',  // Total cholesterol
+        'ldl': 'ldl',                  // LDL cholesterol
+        'hdl': 'hdl',                  // HDL cholesterol
+        'triglycerides': 'triglycerides',  // Triglycerides
+        'weight': 'weight',            // Weight
+        'height': 'height'             // Height
       };
 
+      console.log('=== AUTO-FILL DEBUG ===');
+      console.log('Metrics received:', metrics);
+      console.log('Metrics keys:', Object.keys(metrics));
+      
+      let filledCount = 0;
+      let failedCount = 0;
+      const filledFields = [];
+      
       Object.entries(mapping).forEach(([metricKey, formId]) => {
-        if (metrics[metricKey] && document.getElementById(formId)) {
-          document.getElementById(formId).value = metrics[metricKey];
+        console.log(`\nChecking: ${metricKey} → ${formId}`);
+        
+        if (!metrics[metricKey]) {
+          console.log(`  ✗ Metric "${metricKey}" not found in metrics`);
+          return;
+        }
+        
+        console.log(`  ✓ Found metric: ${metricKey} = ${metrics[metricKey]}`);
+        
+        const field = document.getElementById(formId);
+        if (!field) {
+          console.log(`  ✗ Form field with id="${formId}" not found in DOM`);
+          failedCount++;
+          return;
+        }
+        
+        console.log(`  ✓ Found form field: id="${formId}", type="${field.tagName}"`);
+        
+        // Handle different field types
+        const value = metrics[metricKey];
+        
+        if (field.tagName === 'SELECT') {
+          console.log(`  → Processing as SELECT field`);
+          console.log(`  → Options available:`, Array.from(field.options).map(o => ({value: o.value, text: o.text})));
+          
+          const normalizedValue = String(value).toLowerCase();
+          console.log(`  → Trying to match: "${normalizedValue}"`);
+          
+          let found = false;
+          
+          for (let option of field.options) {
+            const optionValue = option.value.toLowerCase();
+            const optionText = option.text.toLowerCase();
+            const firstChar = normalizedValue.charAt(0);
+            
+            console.log(`    - Checking option: value="${option.value}" text="${option.text}"`);
+            console.log(`      Compare: "${optionValue}" === "${normalizedValue}" ? ${optionValue === normalizedValue}`);
+            console.log(`      Compare: "${optionText}".startsWith("${firstChar}") ? ${optionText.startsWith(firstChar)}`);
+            
+            if (optionValue === normalizedValue || optionText.startsWith(firstChar)) {
+              field.value = option.value;
+              found = true;
+              console.log(`    ✓ MATCHED! Set field.value = "${option.value}"`);
+              break;
+            }
+          }
+          
+          if (found) {
+            filledCount++;
+            filledFields.push(`${formId}: ${value}`);
+            console.log(`  ✅ Auto-filled SELECT field`);
+          } else {
+            console.log(`  ❌ No matching option found for "${value}"`);
+          }
+        } else {
+          console.log(`  → Processing as INPUT field`);
+          field.value = value;
+          filledCount++;
+          filledFields.push(`${formId}: ${value}`);
+          console.log(`  ✅ Auto-filled INPUT field`);
         }
       });
+      
+      console.log(`\n=== RESULT: Auto-filled ${filledCount} fields ===`);
+      console.log('Filled fields:', filledFields);
+      
+      if (filledCount > 0) {
+        console.log(`✓ Auto-filled ${filledCount} form fields from extracted report metrics`);
+        
+        // Show confirmation message
+        const statusMsg = document.createElement('div');
+        statusMsg.style.cssText = 'background: rgba(76, 205, 196, 0.2); border: 1px solid #4ecdc4; border-radius: 8px; padding: 12px; margin: 12px 0; color: #aaf3e9; font-weight: 600;';
+        
+        const details = [];
+        if (metrics.name) details.push(`Name: ${metrics.name}`);
+        if (metrics.age) details.push(`Age: ${metrics.age}`);
+        if (metrics.gender) details.push(`Gender: ${metrics.gender}`);
+        if (metrics.glucose) details.push(`Glucose: ${metrics.glucose}`);
+        if (metrics.bmi) details.push(`BMI: ${metrics.bmi}`);
+        
+        const detailsStr = details.slice(0, 3).join(' • ');
+        statusMsg.innerHTML = `<i class="fas fa-check-circle"></i> Form auto-filled with ${filledCount} metrics from your report<br><small style="color: rgba(255,255,255,0.8); margin-top: 6px;">${detailsStr}${details.length > 3 ? ' ...' : ''}</small>`;
+        
+        const form = document.getElementById('risk-form');
+        if (form && form.firstChild) {
+          form.insertBefore(statusMsg, form.firstChild);
+          
+          // Remove this message after 5 seconds
+          setTimeout(() => {
+            try {
+              statusMsg.remove();
+            } catch (e) {}
+          }, 5000);
+        }
+      }
     }
 
     clearExtractedBtn.addEventListener('click', function(e) {
@@ -699,6 +854,11 @@
       uploadStatus.style.display = 'none';
       uploadBtn.textContent = 'Upload & Parse';
       uploadBtn.disabled = false;
+      
+      // Also clear from localStorage
+      localStorage.removeItem('healthMetrics');
+      localStorage.removeItem('metricsTimestamp');
+      console.log('Cleared extracted metrics from storage');
     });
 
     // --- Form Submission Handler --- //
