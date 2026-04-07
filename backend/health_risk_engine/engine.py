@@ -3,15 +3,234 @@ health_risk_engine/engine.py
 
 Central risk engine for AI-Powered Preventive Health Risk Assessment System.
 Loads models once and provides unified risk calculation with confidence scoring.
+
+Enhanced with rule-based clinical adjustments for:
+- Family history impact (+5–10%)
+- HbA1c influence on diabetes risk
+- Cholesterol/LDL impact on heart risk
+- Exercise level adjustments
+- Symptom-based adjustments
 """
 
 from .model_loader import MODELS
 import numpy as np
 import pandas as pd
 
-def estimate_diabetes_risk(age, bmi, glucose=None):
+# ============================================================================
+# CLINICAL ADJUSTMENT LAYER - Rule-Based Enhancements
+# ============================================================================
+
+def apply_family_history_adjustment(risk_value, family_history):
     """
-    Estimate diabetes risk based on BMI, glucose, and age.
+    Apply family history adjustment to risk.
+    Family history increases risk by 5-10% depending on number of conditions.
+    
+    Args:
+        risk_value: Current risk (0-1)
+        family_history: dict with keys: heart_disease, diabetes, hypertension
+    
+    Returns:
+        Adjusted risk (0-1)
+    """
+    if not family_history or not isinstance(family_history, dict):
+        return risk_value
+    
+    # Count positive family history items
+    conditions = [
+        family_history.get('heart_disease'),
+        family_history.get('diabetes'),
+        family_history.get('hypertension')
+    ]
+    positive_conditions = sum(1 for c in conditions if c and str(c).lower() in ['yes', 'true', '1'])
+    
+    if positive_conditions == 0:
+        adjustment = 0.0
+    elif positive_conditions == 1:
+        adjustment = 0.05  # +5%
+    else:  # 2 or more conditions
+        adjustment = 0.10  # +10%
+    
+    adjusted = risk_value + (risk_value * adjustment)
+    print(f"[DEBUG] Family history adjustment: +{adjustment*100:.1f}% (conditions: {positive_conditions}) -> {risk_value:.3f} -> {min(1.0, adjusted):.3f}")
+    return min(1.0, adjusted)
+
+
+def apply_hba1c_adjustment(diabetes_risk, hba1c):
+    """
+    Apply HbA1c adjustment for diabetes risk.
+    HbA1c is a strong indicator of diabetes control/development.
+    
+    Args:
+        diabetes_risk: Current diabetes risk (0-1)
+        hba1c: HbA1c value (typically 4-14%)
+    
+    Returns:
+        Adjusted diabetes risk (0-1)
+    """
+    if not hba1c:
+        return diabetes_risk
+    
+    try:
+        hba1c_val = float(hba1c)
+        adjustment = 0.0
+        
+        if hba1c_val >= 8.0:
+            adjustment = 0.20  # Uncontrolled diabetes
+        elif hba1c_val >= 6.5:
+            adjustment = 0.15  # Diabetes range
+        elif hba1c_val >= 5.7:
+            adjustment = 0.10  # Prediabetes range
+        elif hba1c_val >= 5.4:
+            adjustment = 0.05  # Upper normal
+        # else: no adjustment for normal range
+        
+        if adjustment > 0:
+            adjusted = diabetes_risk + (diabetes_risk * adjustment)
+            print(f"[DEBUG] HbA1c adjustment: {hba1c_val}% -> +{adjustment*100:.1f}% -> {diabetes_risk:.3f} -> {min(1.0, adjusted):.3f}")
+            return min(1.0, adjusted)
+    except (ValueError, TypeError):
+        pass
+    
+    return diabetes_risk
+
+
+def apply_lipid_adjustment(heart_risk, total_cholesterol, ldl, hdl):
+    """
+    Apply lipid profile adjustment for heart disease risk.
+    Lipid levels are critical for cardiovascular health.
+    
+    Args:
+        heart_risk: Current heart risk (0-1)
+        total_cholesterol: Total cholesterol (mg/dL)
+        ldl: LDL cholesterol (mg/dL)
+        hdl: HDL cholesterol (mg/dL)
+    
+    Returns:
+        Adjusted heart risk (0-1)
+    """
+    adjustment = 0.0
+    
+    # Total cholesterol impact (less accurate than LDL)
+    if total_cholesterol:
+        try:
+            tc = float(total_cholesterol)
+            if tc > 300:
+                adjustment += 0.08
+            elif tc > 240:
+                adjustment += 0.06
+            elif tc > 200:
+                adjustment += 0.03
+        except (ValueError, TypeError):
+            pass
+    
+    # LDL impact (bad cholesterol)
+    if ldl:
+        try:
+            ldl_val = float(ldl)
+            if ldl_val > 190:
+                adjustment += 0.10
+            elif ldl_val > 160:
+                adjustment += 0.08
+            elif ldl_val > 130:
+                adjustment += 0.05
+            elif ldl_val > 100:
+                adjustment += 0.02
+        except (ValueError, TypeError):
+            pass
+    
+    # HDL impact (good cholesterol - protective)
+    if hdl:
+        try:
+            hdl_val = float(hdl)
+            if hdl_val < 40:
+                adjustment += 0.10  # Low HDL is bad
+            elif hdl_val < 50:
+                adjustment += 0.05
+            elif hdl_val > 60:
+                adjustment = max(0, adjustment - 0.05)  # High HDL is protective
+        except (ValueError, TypeError):
+            pass
+    
+    if adjustment > 0:
+        adjusted = heart_risk + (heart_risk * adjustment)
+        print(f"[DEBUG] Lipid adjustment: TC={total_cholesterol}, LDL={ldl}, HDL={hdl} -> +{adjustment*100:.1f}% -> {heart_risk:.3f} -> {min(1.0, adjusted):.3f}")
+        return min(1.0, adjusted)
+    
+    return heart_risk
+
+
+def apply_exercise_adjustment(risk_value, exercise_level):
+    """
+    Apply exercise level adjustment - protective factor.
+    Regular exercise reduces both diabetes and heart disease risk.
+    
+    Args:
+        risk_value: Current risk (0-1)
+        exercise_level: 'Yes' / 'No' or similar
+    
+    Returns:
+        Adjusted risk (0-1)
+    """
+    if not exercise_level:
+        return risk_value
+    
+    if str(exercise_level).lower() in ['yes', 'true', '1', 'regular', 'active']:
+        # Regular exercise reduces risk by 10-15%
+        adjustment = 0.12
+        adjusted = risk_value * (1 - adjustment)
+        print(f"[DEBUG] Exercise adjustment: Regular exercise -> -{adjustment*100:.1f}% -> {risk_value:.3f} -> {adjusted:.3f}")
+        return max(0.0, adjusted)
+    
+    return risk_value
+
+
+def apply_symptom_adjustment(risk_value, symptoms):
+    """
+    Apply basic symptom-based adjustment.
+    Symptoms can provide early warning signs.
+    
+    Args:
+        risk_value: Current risk (0-1)
+        symptoms: String or list of symptoms
+    
+    Returns:
+        Adjusted risk (0-1)
+    """
+    if not symptoms:
+        return risk_value
+    
+    symptom_str = str(symptoms).lower()
+    adjustment = 0.0
+    
+    # Heart-related symptoms
+    heart_symptoms = ['chest pain', 'chest tightness', 'shortness of breath', 'palpitations', 'dizziness', 'fainting']
+    # Diabetes-related symptoms  
+    diabetes_symptoms = ['excessive thirst', 'frequent urination', 'fatigue', 'blurred vision', 'numbness', 'tingling']
+    
+    # Count symptom matches
+    heart_matches = sum(1 for s in heart_symptoms if s in symptom_str)
+    diabetes_matches = sum(1 for s in diabetes_symptoms if s in symptom_str)
+    
+    if heart_matches > 0:
+        adjustment = min(0.15, 0.05 * heart_matches)  # Max +15%
+    if diabetes_matches > 0:
+        adjustment = max(adjustment, min(0.12, 0.04 * diabetes_matches))  # Max +12%
+    
+    if adjustment > 0:
+        adjusted = risk_value + (risk_value * adjustment)
+        print(f"[DEBUG] Symptom adjustment: {symptom_str[:50]}... -> +{adjustment*100:.1f}% -> {risk_value:.3f} -> {min(1.0, adjusted):.3f}")
+        return min(1.0, adjusted)
+    
+    return risk_value
+
+
+# ============================================================================
+# ENHANCED RISK ESTIMATION FUNCTIONS
+# ============================================================================
+
+def estimate_diabetes_risk(age, bmi, glucose=None, hba1c=None):
+    """
+    Estimate diabetes risk based on BMI, glucose, age, and HbA1c.
     Returns estimated risk between 0 and 1.
     """
     risk = 0.0
@@ -27,6 +246,21 @@ def estimate_diabetes_risk(age, bmi, glucose=None):
             risk += 0.2  # Elevated glucose (prediabetic)
         elif glucose_val > 100:
             risk += 0.1
+    
+    # HbA1c is a strong indicator
+    if hba1c:
+        try:
+            hba1c_val = float(hba1c)
+            if hba1c_val >= 8.0:
+                risk += 0.25  # Uncontrolled diabetes
+            elif hba1c_val >= 6.5:
+                risk += 0.20  # Diabetes range
+            elif hba1c_val >= 5.7:
+                risk += 0.12  # Prediabetes range
+            elif hba1c_val >= 5.4:
+                risk += 0.05  # Upper normal
+        except (ValueError, TypeError):
+            pass
     
     # BMI factor (significant for diabetes)
     if bmi > 35:
@@ -47,10 +281,10 @@ def estimate_diabetes_risk(age, bmi, glucose=None):
     return min(1.0, max(0.0, risk))
 
 
-def estimate_heart_risk(age, bmi, blood_pressure=None, smoking=None):
+def estimate_heart_risk(age, bmi, blood_pressure=None, smoking=None, cholesterol=None):
     """
-    Estimate heart disease risk based on age, BP, BMI, and lifestyle.
-    The key factors for heart disease: age, blood pressure, cholesterol (BMI proxy), smoking.
+    Estimate heart disease risk based on age, BP, BMI, lifestyle, and cholesterol.
+    The key factors: age, blood pressure, cholesterol, smoking.
     Returns estimated risk between 0 and 1.
     """
     risk = 0.0
@@ -69,7 +303,10 @@ def estimate_heart_risk(age, bmi, blood_pressure=None, smoking=None):
     if blood_pressure:
         # Parse BP if in "systolic/diastolic" format
         if isinstance(blood_pressure, str) and '/' in blood_pressure:
-            bp_val = float(blood_pressure.split('/')[0].strip())
+            try:
+                bp_val = float(blood_pressure.split('/')[0].strip())
+            except:
+                bp_val = 120
         else:
             bp_val = float(blood_pressure) if blood_pressure else 120
         
@@ -81,6 +318,19 @@ def estimate_heart_risk(age, bmi, blood_pressure=None, smoking=None):
             risk += 0.15  # Stage 1 hypertension
         elif bp_val > 130:
             risk += 0.10  # Elevated
+    
+    # Cholesterol (significant for heart)
+    if cholesterol:
+        try:
+            chol_val = float(cholesterol)
+            if chol_val > 300:
+                risk += 0.12
+            elif chol_val > 240:
+                risk += 0.10
+            elif chol_val > 200:
+                risk += 0.05
+        except (ValueError, TypeError):
+            pass
     
     # BMI (less critical than for diabetes)
     if bmi > 35:
@@ -96,26 +346,50 @@ def estimate_heart_risk(age, bmi, blood_pressure=None, smoking=None):
     
     return min(1.0, max(0.0, risk))
 
+
+# ============================================================================
+# CONFIDENCE AND REPORTING FUNCTIONS
+# ============================================================================
+
 def calculate_confidence_level(user_data):
     """
-    Calculate confidence level based on available data.
-    Returns: "Low" | "Medium" | "High"
+    Calculate confidence level based on number of meaningful health parameters available.
+    Returns: "Low" | "Medium" | "High" | "Very High"
     """
-    required_fields = ['age', 'sex', 'bmi']
-    medical_fields = ['glucose', 'bp', 'smoking']
-    comprehensive_fields = ['glucose', 'bp', 'smoking', 'cholesterol', 'heart_rate']
+    # Count meaningful health data points
+    health_params = {
+        'required': ['age', 'sex', 'bmi'],  # Must have
+        'core_metrics': ['glucose', 'bp', 'blood_pressure', 'smoking'],
+        'enhanced_metrics': ['hba1c', 'cholesterol', 'ldl', 'hdl', 'triglycerides'],
+        'lifestyle': ['exercise'],
+        'family_history': ['family_history'],
+        'symptoms': ['symptoms']
+    }
     
-    # Check which fields are present
-    has_required = all(user_data.get(f) is not None for f in required_fields)
-    has_medical = sum(1 for f in medical_fields if user_data.get(f) is not None) >= 2
-    has_comprehensive = sum(1 for f in comprehensive_fields if user_data.get(f) is not None) >= 3
+    # Check required fields
+    has_required = all(user_data.get(f) is not None for f in health_params['required'])
+    if not has_required:
+        return "Low"
     
-    if has_comprehensive:
+    # Count available data points
+    core_count = sum(1 for f in health_params['core_metrics'] if user_data.get(f) is not None)
+    enhanced_count = sum(1 for f in health_params['enhanced_metrics'] if user_data.get(f) is not None)
+    lifestyle_count = sum(1 for f in health_params['lifestyle'] if user_data.get(f) is not None)
+    family_count = sum(1 for f in health_params['family_history'] if user_data.get(f) is not None)
+    
+    # Calculate total meaningful parameters
+    total_params = core_count + (enhanced_count * 1.5) + (lifestyle_count * 0.5) + (family_count * 0.5)
+    
+    # Determine confidence level
+    if total_params >= 6:
+        return "Very High"
+    elif total_params >= 4:
         return "High"
-    elif has_required and has_medical:
+    elif total_params >= 2:
         return "Medium"
     else:
         return "Low"
+
 
 def get_risk_category(risk_value):
     """Convert numeric risk to category."""
@@ -130,14 +404,20 @@ def get_risk_category(risk_value):
     else:
         return "High"
 
+
 def identify_risk_factors(user_data, risk_results):
-    """Identify and return top risk factors."""
+    """Identify and return top risk factors with explanations."""
     factors = []
     
     age = user_data.get('age')
     bmi = user_data.get('bmi')
     glucose = user_data.get('glucose')
+    hba1c = user_data.get('hba1c')
     smoking = user_data.get('smoking')
+    bp = user_data.get('bp') or user_data.get('blood_pressure')
+    cholesterol = user_data.get('cholesterol')
+    ldl = user_data.get('ldl')
+    hdl = user_data.get('hdl')
     
     # Age risk
     if age and age > 50:
@@ -150,88 +430,184 @@ def identify_risk_factors(user_data, risk_results):
         elif bmi > 25:
             factors.append(f"BMI {bmi}: Overweight (BMI > 25)")
     
-    # Glucose risk
-    if glucose:
+    # Glucose/HbA1c risk
+    if hba1c:
+        try:
+            hba1c_val = float(hba1c)
+            if hba1c_val >= 6.5:
+                factors.append(f"HbA1c {hba1c_val}%: Elevated (≥6.5% indicates diabetes)")
+        except:
+            pass
+    
+    if glucose and not hba1c:
         if glucose > 200:
             factors.append(f"Glucose {glucose}: Very high (>200)")
         elif glucose > 125:
             factors.append(f"Glucose {glucose}: High (>125)")
     
-    # Smoking risk
-    if smoking == 'yes':
-        factors.append("Smoking: Active smoker")
+    # Blood pressure risk
+    if bp:
+        if isinstance(bp, str) and '/' in bp:
+            try:
+                systolic = float(bp.split('/')[0])
+                if systolic > 140:
+                    factors.append(f"BP {bp}: Stage 1 Hypertension")
+            except:
+                pass
+        elif isinstance(bp, (int, float)) and bp > 140:
+            factors.append(f"BP {bp}: Elevated blood pressure")
     
-    return factors[:3]  # Top 3 factors
+    # Cholesterol risk
+    if cholesterol:
+        try:
+            chol_val = float(cholesterol)
+            if chol_val > 240:
+                factors.append(f"Total Cholesterol {chol_val}: High (>240)")
+        except:
+            pass
+    
+    # LDL risk
+    if ldl:
+        try:
+            ldl_val = float(ldl)
+            if ldl_val > 160:
+                factors.append(f"LDL Cholesterol {ldl_val}: High (>160)")
+        except:
+            pass
+    
+    # Smoking risk
+    if smoking and str(smoking).lower() == 'yes':
+        factors.append("Smoking: Active smoker (significant risk)")
+    
+    return factors[:5]  # Top 5 factors
+
 
 def suggest_specialist(risk_results, user_data):
-    """Suggest relevant specialists based on risks."""
+    """Suggest relevant specialists based on risks and data."""
     specialists = []
     
     heart_risk = risk_results.get('heart_risk')
     diabetes_risk = risk_results.get('diabetes_risk')
+    hba1c = user_data.get('hba1c')
+    cholesterol = user_data.get('cholesterol')
     
     if heart_risk and heart_risk > 0.3:
         specialists.append("Cardiologist - for heart health assessment")
     
     if diabetes_risk and diabetes_risk > 0.3:
-        specialists.append("Endocrinologist - for diabetes screening")
+        specialists.append("Endocrinologist - for diabetes screening and management")
+    
+    if hba1c:
+        try:
+            hba1c_val = float(hba1c)
+            if hba1c_val >= 5.7 and diabetes_risk and diabetes_risk > 0.2:
+                specialists.append("Registered Dietitian - for nutrition and lifestyle counseling")
+        except:
+            pass
+    
+    if cholesterol:
+        try:
+            chol_val = float(cholesterol)
+            if chol_val > 240 and heart_risk and heart_risk > 0.2:
+                specialists.append("Lipidologist - for cholesterol management")
+        except:
+            pass
     
     if not specialists:
-        specialists.append("General Practitioner - for routine checkup")
+        specialists.append("General Practitioner - for routine checkup and preventive care")
     
     return specialists
 
+
+# ============================================================================
+# MAIN RISK CALCULATION ENGINE
+# ============================================================================
+
 def calculate_health_risk(user_data):
     """
-    Runs all available models and returns structured risk output with confidence.
+    Runs all available models, applies clinical adjustments, and returns structured risk output.
+    
     user_data: dict of user input values
     Returns:
         {
-            "heart_risk": float or None,
-            "diabetes_risk": float or None,
+            "heart_risk": float (0-1),
+            "diabetes_risk": float (0-1),
             "overall_risk": str,
             "confidence": str,
             "risk_factors": list,
-            "specialists": list
+            "specialists": list,
+            "adjustments_applied": dict (for transparency)
         }
     """
     risks = {}
+    adjustments_log = {}
     
     # Extract common fields
     age = user_data.get('age')
     bmi = user_data.get('bmi')
     glucose = user_data.get('glucose')
+    hba1c = user_data.get('hba1c')
     sex = user_data.get('sex')
+    family_history = user_data.get('family_history')
+    exercise = user_data.get('exercise')
+    symptoms = user_data.get('symptoms')
+    cholesterol = user_data.get('cholesterol')
+    ldl = user_data.get('ldl')
+    hdl = user_data.get('hdl')
+    triglycerides = user_data.get('triglycerides')
     
-    print(f"[DEBUG] Extracted fields: age={age}, bmi={bmi}, glucose={glucose}, sex={sex}")
+    print(f"[DEBUG] Input data: age={age}, bmi={bmi}, glucose={glucose}, hba1c={hba1c}, cholesterol={cholesterol}")
     
-    # Diabetes Risk Estimation - Focus on glucose, BMI, age
+    # ========== DIABETES RISK CALCULATION ==========
+    base_diabetes_risk = None
     diabetes_model = MODELS.get('diabetes')
+    
     if diabetes_model and glucose and bmi and age:
         try:
-            # For diabetes, we can estimate with basic features
-            # Use 0 for pregnancies (unknown) and estimate from available data
             diabetes_input = [[float(glucose), float(bmi), float(age), 0]]
-            risks['diabetes_risk'] = float(diabetes_model.predict_proba(diabetes_input)[0][1])
-            print(f"[DEBUG] Diabetes risk calculated from model: {risks['diabetes_risk']}")
+            base_diabetes_risk = float(diabetes_model.predict_proba(diabetes_input)[0][1])
+            print(f"[DEBUG] Diabetes risk from model: {base_diabetes_risk:.3f}")
         except Exception as e:
-            print(f"[WARN] Diabetes model prediction failed: {e}, using estimation")
-            # Fallback to diabetes-specific estimation
-            if glucose and bmi and age:
-                risks['diabetes_risk'] = estimate_diabetes_risk(float(age), float(bmi), float(glucose))
-                print(f"[DEBUG] Diabetes risk (estimated): {risks['diabetes_risk']}")
-            else:
-                risks['diabetes_risk'] = None
+            print(f"[WARN] Diabetes model failed: {e}, using estimation")
+            base_diabetes_risk = estimate_diabetes_risk(float(age), float(bmi), float(glucose), float(hba1c) if hba1c else None)
+            print(f"[DEBUG] Diabetes risk (estimated): {base_diabetes_risk:.3f}")
+    elif glucose and bmi and age:
+        base_diabetes_risk = estimate_diabetes_risk(float(age), float(bmi), float(glucose), float(hba1c) if hba1c else None)
+        print(f"[DEBUG] Diabetes risk (estimated): {base_diabetes_risk:.3f}")
     else:
-        # Fallback: estimate diabetes risk from available data
-        if glucose and bmi and age:
-            risks['diabetes_risk'] = estimate_diabetes_risk(float(age), float(bmi), float(glucose))
-            print(f"[DEBUG] Diabetes risk (estimated): {risks['diabetes_risk']}")
-        else:
-            risks['diabetes_risk'] = None
-            print(f"[DEBUG] Insufficient data for diabetes risk")
+        base_diabetes_risk = None
+        print(f"[DEBUG] Insufficient data for diabetes risk")
     
-    # Heart Risk Estimation - Focus on age, BP, smoking
+    # Apply diabetes adjustments
+    if base_diabetes_risk is not None:
+        adjusted_diabetes_risk = base_diabetes_risk
+        
+        # HbA1c adjustment (specific for diabetes)
+        if hba1c:
+            adjusted_diabetes_risk = apply_hba1c_adjustment(adjusted_diabetes_risk, hba1c)
+            adjustments_log['hba1c'] = f"+{((adjusted_diabetes_risk / base_diabetes_risk - 1) * 100):.1f}%"
+        
+        # Family history adjustment
+        if family_history:
+            adjusted_diabetes_risk = apply_family_history_adjustment(adjusted_diabetes_risk, family_history)
+            adjustments_log['family_history'] = f"+{((adjusted_diabetes_risk / base_diabetes_risk - 1) * 100):.1f}%"
+        
+        # Exercise adjustment (protective)
+        if exercise and str(exercise).lower() == 'yes':
+            adjusted_diabetes_risk = apply_exercise_adjustment(adjusted_diabetes_risk, exercise)
+            adjustments_log['exercise'] = f"-{((1 - (adjusted_diabetes_risk / base_diabetes_risk)) * 100):.1f}%"
+        
+        # Symptom adjustment (if diabetes symptoms present)
+        if symptoms:
+            adjusted_diabetes_risk = apply_symptom_adjustment(adjusted_diabetes_risk, symptoms)
+        
+        risks['diabetes_risk'] = adjusted_diabetes_risk
+        print(f"[DEBUG] Final diabetes risk after adjustments: {adjusted_diabetes_risk:.3f}")
+    else:
+        risks['diabetes_risk'] = None
+    
+    # ========== HEART RISK CALCULATION ==========
+    base_heart_risk = None
     if age and bmi:
         heart_risk_calculated = False
         
@@ -239,7 +615,6 @@ def calculate_health_risk(user_data):
         heart_model_obj = MODELS.get('heart')
         if heart_model_obj:
             try:
-                # Extract actual model from dict
                 if isinstance(heart_model_obj, dict):
                     model_pipeline = heart_model_obj.get('model_pipeline')
                     feature_columns = heart_model_obj.get('feature_columns', [])
@@ -248,18 +623,19 @@ def calculate_health_risk(user_data):
                     feature_columns = []
                 
                 if model_pipeline and sex is not None:
-                    # Build feature dict with available data
-                    chol = user_data.get('cholesterol', 200)
+                    # Build feature dict
+                    chol = cholesterol or 200
                     bp_raw = user_data.get('bp') or user_data.get('blood_pressure', 120)
-                    # Parse BP if in "systolic/diastolic" format
                     if isinstance(bp_raw, str) and '/' in bp_raw:
-                        bp = float(bp_raw.split('/')[0].strip())
+                        try:
+                            bp = float(bp_raw.split('/')[0].strip())
+                        except:
+                            bp = 120
                     else:
                         bp = float(bp_raw) if bp_raw else 120
                     
                     heart_rate = user_data.get('heart_rate', 70)
                     fbs = 1 if (glucose and float(glucose) > 125) else 0
-                    exang = 0
                     
                     feature_dict = {
                         'age': float(age),
@@ -270,40 +646,65 @@ def calculate_health_risk(user_data):
                         'fbs': int(fbs),
                         'restecg': 1,
                         'thalach': float(heart_rate),
-                        'exang': int(exang),
+                        'exang': 0,
                         'oldpeak': 0.5,
                         'slope': 1,
                         'ca': 0,
                         'thal': 2
                     }
                     
-                    # Create DataFrame with proper column order
                     if feature_columns:
                         feature_df = pd.DataFrame([{col: feature_dict.get(col, 0) for col in feature_columns}])
                     else:
                         feature_df = pd.DataFrame([feature_dict])
                     
-                    risks['heart_risk'] = float(model_pipeline.predict_proba(feature_df)[0][1])
-                    print(f"[DEBUG] Heart risk calculated from model: {risks['heart_risk']}")
+                    base_heart_risk = float(model_pipeline.predict_proba(feature_df)[0][1])
+                    print(f"[DEBUG] Heart risk from model: {base_heart_risk:.3f}")
                     heart_risk_calculated = True
             except Exception as e:
-                print(f"[WARN] Heart model failed ({type(e).__name__}), using heart-specific estimation")
+                print(f"[WARN] Heart model failed: {e}, using estimation")
         
-        # If we don't have heart risk yet, use heart-specific estimation
+        # If no model-based risk yet, use estimation
         if not heart_risk_calculated:
             bp = user_data.get('bp') or user_data.get('blood_pressure')
             smoking = user_data.get('smoking')
-            risks['heart_risk'] = estimate_heart_risk(float(age), float(bmi), bp, smoking)
-            print(f"[DEBUG] Heart risk (estimated): {risks['heart_risk']}")
+            base_heart_risk = estimate_heart_risk(float(age), float(bmi), bp, smoking, cholesterol)
+            print(f"[DEBUG] Heart risk (estimated): {base_heart_risk:.3f}")
+        
+        # Apply heart adjustments
+        if base_heart_risk is not None:
+            adjusted_heart_risk = base_heart_risk
+            
+            # Lipid adjustment (cholesterol, LDL, HDL)
+            if cholesterol or ldl or hdl:
+                adjusted_heart_risk = apply_lipid_adjustment(adjusted_heart_risk, cholesterol, ldl, hdl)
+                adjustments_log['lipid_profile'] = f"+{((adjusted_heart_risk / base_heart_risk - 1) * 100):.1f}%"
+            
+            # Family history adjustment
+            if family_history:
+                adjusted_heart_risk = apply_family_history_adjustment(adjusted_heart_risk, family_history)
+                adjustments_log['family_history'] = f"+{((adjusted_heart_risk / base_heart_risk - 1) * 100):.1f}%"
+            
+            # Exercise adjustment (protective)
+            if exercise and str(exercise).lower() == 'yes':
+                adjusted_heart_risk = apply_exercise_adjustment(adjusted_heart_risk, exercise)
+                adjustments_log['exercise'] = f"-{((1 - (adjusted_heart_risk / base_heart_risk)) * 100):.1f}%"
+            
+            # Symptom adjustment (if heart symptoms present)
+            if symptoms:
+                adjusted_heart_risk = apply_symptom_adjustment(adjusted_heart_risk, symptoms)
+            
+            risks['heart_risk'] = adjusted_heart_risk
+            print(f"[DEBUG] Final heart risk after adjustments: {adjusted_heart_risk:.3f}")
     else:
         risks['heart_risk'] = None
         print(f"[DEBUG] Insufficient data for heart risk")
     
-    # Aggregate overall risk
+    # ========== OVERALL RISK AGGREGATION ==========
     risk_values = [v for v in risks.values() if v is not None]
     if not risk_values:
         risks['overall_risk'] = 'Unknown'
-        print(f"[DEBUG] No risk values to calculate overall risk")
+        print(f"[DEBUG] No risk values for overall calculation")
     else:
         avg = float(np.mean(risk_values))
         if avg < 0.3:
@@ -312,21 +713,21 @@ def calculate_health_risk(user_data):
             risks['overall_risk'] = 'Moderate'
         else:
             risks['overall_risk'] = 'High'
-        print(f"[DEBUG] Overall risk: {risks['overall_risk']} (avg={avg})")
+        print(f"[DEBUG] Overall risk: {risks['overall_risk']} (avg={avg:.3f})")
     
-    # Add confidence level
+    # ========== CONFIDENCE & RECOMMENDATIONS ==========
     confidence = calculate_confidence_level(user_data)
     risks['confidence'] = confidence
     print(f"[DEBUG] Confidence level: {confidence}")
     
-    # Add risk factors
     risk_factors = identify_risk_factors(user_data, risks)
     risks['risk_factors'] = risk_factors
-    print(f"[DEBUG] Risk factors: {risk_factors}")
+    print(f"[DEBUG] Risk factors identified: {len(risk_factors)}")
     
-    # Add specialist suggestions
     specialists = suggest_specialist(risks, user_data)
     risks['specialists'] = specialists
-    print(f"[DEBUG] Specialists: {specialists}")
+    
+    # Store adjustments for transparency
+    risks['adjustments_applied'] = adjustments_log
     
     return risks
