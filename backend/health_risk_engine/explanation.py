@@ -91,7 +91,13 @@ def generate_advanced_insights(current_risks, current_user_data, previous_report
         elif bmi_change < -0.5:
             insights.append(f"📉 Great job! Your BMI decreased by {abs(bmi_change):.1f}. Keep up the exercise and healthy eating!")
         else:
-            insights.append(f"➡️ Your BMI is stable at {curr_bmi:.1f}. Maintain current health practices.")
+            # Even if stable, mention if it's in high-risk range
+            if curr_bmi >= 30:
+                insights.append(f"⚠️ Your BMI is stable at {curr_bmi:.1f}, but remains in the obese range. Focus on exercise and nutrition to lower it.")
+            elif curr_bmi >= 25:
+                insights.append(f"➡️ Your BMI is stable at {curr_bmi:.1f} (overweight). Consider increasing physical activity.")
+            else:
+                insights.append(f"✅ Your BMI is stable at {curr_bmi:.1f}. Maintain current health practices.")
     
     # Glucose Trend
     if prev_glucose is not None and curr_glucose is not None:
@@ -101,7 +107,13 @@ def generate_advanced_insights(current_risks, current_user_data, previous_report
         elif glucose_change < -10:
             insights.append(f"✅ Excellent! Your glucose improved by {abs(glucose_change):.0f} mg/dL. Your dietary changes are working!")
         else:
-            insights.append(f"➡️ Your glucose remains stable. Continue your current nutrition plan.")
+            # Even if stable, mention if it's in high-risk range
+            if curr_glucose >= 126:
+                insights.append(f"🚨 Your glucose is stable at {curr_glucose:.0f} mg/dL, but remains elevated (pre-diabetic/diabetic range). Consult your doctor for diabetes screening.")
+            elif curr_glucose >= 100:
+                insights.append(f"⚠️ Your glucose is stable at {curr_glucose:.0f} mg/dL (elevated fasting). Reduce sugary foods and increase physical activity.")
+            else:
+                insights.append(f"✅ Your glucose remains stable in the healthy range.")
     
     # Blood Pressure Trend
     if prev_bp is not None and curr_bp is not None:
@@ -111,7 +123,13 @@ def generate_advanced_insights(current_risks, current_user_data, previous_report
         elif bp_change < -5:
             insights.append(f"🎉 Your blood pressure improved by {abs(bp_change):.0f} mmHg! Your lifestyle changes are paying off.")
         else:
-            insights.append(f"➡️ Your blood pressure is stable. Keep up your current routine.")
+            # Even if stable, mention if it's in high-risk range
+            if curr_bp >= 140:
+                insights.append(f"🚨 Your blood pressure is stable at {curr_bp:.0f} mmHg, but remains in the high range. Seek medical advice and reduce sodium intake.")
+            elif curr_bp >= 130:
+                insights.append(f"⚠️ Your blood pressure is stable at {curr_bp:.0f} mmHg (elevated). Manage stress and reduce salt consumption.")
+            else:
+                insights.append(f"✅ Your blood pressure is stable. Keep up your current routine.")
     
     # Overall Health Trend
     if prev_risk_score is not None and curr_risk_score is not None:

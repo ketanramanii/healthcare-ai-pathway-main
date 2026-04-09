@@ -520,8 +520,15 @@
       try {
         loading.style.display = 'block';
         
-        // Get user_id for tracking
-        const userId = localStorage.getItem('user_id');
+        // Get user_id from URL parameter first, then localStorage
+        const urlParams = new URLSearchParams(window.location.search);
+        let userId = urlParams.get('user_id') || localStorage.getItem('user_id');
+        
+        // If we got user_id from URL, save it to localStorage for future use
+        if (urlParams.get('user_id') && !localStorage.getItem('user_id')) {
+          localStorage.setItem('user_id', urlParams.get('user_id'));
+        }
+        
         if (!userId) {
           reportsList.innerHTML = `
             <div class="empty-state">

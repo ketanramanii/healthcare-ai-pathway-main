@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <title>Health Plan & Medication - Personal Health Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .topnav {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .topnav a {
+            color: white;
+            text-decoration: none;
+            padding: 20px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .topnav a:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        .logo {
+            font-size: 1.8rem;
+            color: #4ecdc4 !important;
+            margin-right: auto;
+            padding: 20px 30px;
+        }
+        
+        .main-content {
+            margin-top: 80px;
+            padding: 40px;
+            max-width: 1600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .page-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .page-title {
+            font-size: 2.5rem;
+            color: white;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+        
+        .page-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .card-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            color: white;
+        }
+        
+        .icon-daily { background: linear-gradient(45deg, #ff6b6b, #ff8e53); }
+        .icon-diet { background: linear-gradient(45deg, #4ecdc4, #45b7d1); }
+        .icon-medication { background: linear-gradient(45deg, #96ceb4, #feca57); }
+        .icon-reminder { background: linear-gradient(45deg, #a8edea, #fed6e3); }
+        .icon-goals { background: linear-gradient(45deg, #667eea, #764ba2); }
+        
+        .card-title {
+            font-size: 1.4rem;
+            color: #333;
+            font-weight: 700;
+        }
+        
+        .task-list {
+            list-style: none;
+        }
+        
+        .task-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s ease;
+            border-left: 4px solid #4ecdc4;
+        }
+        
+        .task-item:hover {
+            background: #e8f4f8;
+            transform: translateX(5px);
+        }
+        
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #4ecdc4;
+        }
+        
+        .task-item input:checked ~ .task-text {
+            text-decoration: line-through;
+            color: #999;
+        }
+        
+        .task-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .task-text {
+            flex: 1;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        .task-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        .badge-priority { background: #ffe5e5; color: #d63031; }
+        .badge-medium { background: #fff3e0; color: #f39c12; }
+        .badge-normal { background: #e8f5e9; color: #27ae60; }
+        
+        .diet-section {
+            margin-bottom: 20px;
+        }
+        
+        .diet-category {
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            background: #f0f0f0;
+            border-radius: 6px;
+        }
+        
+        .meal-item {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border-left: 3px solid #4ecdc4;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .meal-name {
+            color: #555;
+            font-weight: 500;
+        }
+        
+        .meal-calories {
+            background: #e8f4f8;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            color: #4ecdc4;
+            font-weight: 600;
+        }
+        
+        .avoid-foods {
+            background: #fff0f0;
+            border-left: 4px solid #ff6b6b;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        
+        .avoid-label {
+            font-weight: 700;
+            color: #d63031;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .avoid-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .avoid-badge {
+            background: #ffe5e5;
+            color: #d63031;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .medication-tracker {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .med-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .med-name {
+            font-weight: 700;
+            color: #333;
+        }
+        
+        .med-dosage {
+            font-size: 0.9rem;
+            color: #666;
+            background: #e8f4f8;
+            padding: 4px 12px;
+            border-radius: 12px;
+        }
+        
+        .med-times {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .med-time {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #e0e0e0;
+            transition: all 0.3s ease;
+        }
+        
+        .med-time:hover {
+            border-color: #4ecdc4;
+            background: #e8f4f8;
+        }
+        
+        .med-time input[type="checkbox"] {
+            cursor: pointer;
+            accent-color: #4ecdc4;
+        }
+        
+        .med-time input:checked ~ .time-label {
+            text-decoration: line-through;
+            color: #999;
+        }
+        
+        .time-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .add-medication-form {
+            background: #e8f4f8;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+        
+        .form-group {
+            margin-bottom: 12px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: inherit;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #4ecdc4;
+            box-shadow: 0 0 0 3px rgba(78, 205, 196, 0.1);
+        }
+        
+        .reminder-alert {
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            border-left: 4px solid;
+        }
+        
+        .alert-icon {
+            font-size: 1.2rem;
+            min-width: 24px;
+            text-align: center;
+        }
+        
+        .alert-content {
+            flex: 1;
+        }
+        
+        .alert-title {
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        
+        .alert-text {
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+        
+        .alert-warning {
+            background: #fff3e0;
+            border-color: #f39c12;
+            color: #8B6914;
+        }
+        
+        .alert-danger {
+            background: #ffe5e5;
+            border-color: #ff6b6b;
+            color: #c0392b;
+        }
+        
+        .alert-info {
+            background: #e8f4f8;
+            border-color: #4ecdc4;
+            color: #0c5460;
+        }
+        
+        .progress-bar {
+            background: #e0e0e0;
+            border-radius: 10px;
+            height: 25px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ecdc4, #45b7d1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.8rem;
+            transition: width 0.3s ease;
+        }
+        
+        .goal-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .goal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .goal-name {
+            font-weight: 700;
+            color: #333;
+        }
+        
+        .goal-current {
+            background: #e8f4f8;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            color: #4ecdc4;
+            font-weight: 600;
+        }
+        
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #4ecdc4, #45b7d1);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+        
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .metric-display {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #4ecdc4;
+        }
+        
+        .metric-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .risk-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+        
+        .risk-low { background: #d4edda; color: #155724; }
+        .risk-medium { background: #fff3cd; color: #856404; }
+        .risk-high { background: #f8d7da; color: #721c24; }
+        
+        @media (max-width: 1200px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .row { grid-template-columns: 1fr; }
+        }
+        
+        @media (max-width: 768px) {
+            .main-content { padding: 20px; }
+            .page-title { font-size: 1.8rem; }
+            .topnav a { padding: 15px; }
+        }
+        
+        .condition-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .badge-diabetes { background: #ffe5e5; color: #d63031; }
+        .badge-heart { background: #fff3e0; color: #f39c12; }
+        .badge-general { background: #e8f4f8; color: #4ecdc4; }
+    </style>
+</head>
+<body>
+    <div class="topnav">
+        <div class="logo">
+            <i class="fas fa-heart"></i> Health Dashboard
+        </div>
+        <div style="display: flex; gap: 0;">
+            <a href="http://127.0.0.1:5501/" target="_self"><i class="fas fa-home"></i> Home</a>
+            <a href="http://127.0.0.1:5000/dashboard"><i class="fas fa-chart-line"></i> Dashboard</a>
+            <a href="http://127.0.0.1:5501/health/template/notifications-center.html" target="_self"><i class="fas fa-bell"></i> Reminders</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">🏥 Personal Health Assistant</h1>
+            <p class="page-subtitle">Your daily health plan, medications, and wellness reminders</p>
+        </div>
+
+        <!-- Risk Summary -->
+        <div class="row full-width">
+            <div class="card" style="grid-column: 1 / -1;">
+                <div class="card-header">
+                    <div class="card-icon icon-daily">
+                        <i class="fas fa-heartbeat"></i>
+                    </div>
+                    <div class="card-title">Your Health Status</div>
+                </div>
+                <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <div class="metric-display">
+                        <div class="metric-value" id="diabetesRisk">-</div>
+                        <div class="metric-label">Diabetes Risk</div>
+                        <div id="diabetesRiskBadge" style="margin-top: 8px;"></div>
+                    </div>
+                    <div class="metric-display">
+                        <div class="metric-value" id="heartRisk">-</div>
+                        <div class="metric-label">Heart Disease Risk</div>
+                        <div id="heartRiskBadge" style="margin-top: 8px;"></div>
+                    </div>
+                    <div class="metric-display">
+                        <div class="metric-value" id="bmiValue">-</div>
+                        <div class="metric-label">BMI</div>
+                        <div id="bmiStatus" style="margin-top: 8px;"></div>
+                    </div>
+                    <div class="metric-display">
+                        <div class="metric-value" id="glucoseValue">-</div>
+                        <div class="metric-label">Glucose Level (mg/dL)</div>
+                        <div id="glucoseStatus" style="margin-top: 8px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Daily Activity Logger -->
+        <div class="card full-width">
+            <div class="card-header">
+                <div class="card-icon icon-daily">
+                    <i class="fas fa-heartbeat"></i>
+                </div>
+                <div class="card-title">Log Today's Activity</div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                <div>
+                    <label for="steps-input" style="display: block; font-weight: 600; margin-bottom: 5px; color: #333;">Steps</label>
+                    <input type="number" id="steps-input" placeholder="e.g., 8000" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px;">
+                </div>
+                
+                <div>
+                    <label for="water-input" style="display: block; font-weight: 600; margin-bottom: 5px; color: #333;">Water Glasses</label>
+                    <input type="number" id="water-input" placeholder="e.g., 8" step="0.5" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px;">
+                </div>
+                
+                <div>
+                    <label for="sleep-input" style="display: block; font-weight: 600; margin-bottom: 5px; color: #333;">Sleep Hours</label>
+                    <input type="number" id="sleep-input" placeholder="e.g., 7.5" step="0.5" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px;">
+                </div>
+                
+                <div>
+                    <label for="exercise-input" style="display: block; font-weight: 600; margin-bottom: 5px; color: #333;">Exercise (min)</label>
+                    <input type="number" id="exercise-input" placeholder="e.g., 30" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px;">
+                </div>
+            </div>
+            
+            <button class="btn" style="background: linear-gradient(45deg, #4ecdc4, #44af94); color: white; padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;" onclick="saveActivityLog()">
+                <i class="fas fa-save"></i> Save Today's Activity
+            </button>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="row">
+            <!-- Today's Health Plan -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon icon-daily">
+                        <i class="fas fa-tasks"></i>
+                    </div>
+                    <div class="card-title">Today's Health Plan</div>
+                </div>
+                <ul class="task-list" id="todaysPlan">
+                    <li class="task-item">
+                        <input type="checkbox" class="task-checkbox">
+                        <div class="task-content">
+                            <span class="task-text">Morning: 30 minutes brisk walking</span>
+                            <span class="task-badge badge-priority">Priority</span>
+                        </div>
+                    </li>
+                    <li class="task-item">
+                        <input type="checkbox" class="task-checkbox">
+                        <div class="task-content">
+                            <span class="task-text">Check blood pressure</span>
+                            <span class="task-badge badge-medium">Important</span>
+                        </div>
+                    </li>
+                    <li class="task-item">
+                        <input type="checkbox" class="task-checkbox">
+                        <div class="task-content">
+                            <span class="task-text">Drink 8 glasses of water</span>
+                            <span class="task-badge badge-normal">Daily</span>
+                        </div>
+                    </li>
+                    <li class="task-item">
+                        <input type="checkbox" class="task-checkbox">
+                        <div class="task-content">
+                            <span class="task-text">Light yoga or stretching (15 min)</span>
+                            <span class="task-badge badge-normal">Daily</span>
+                        </div>
+                    </li>
+                    <li class="task-item">
+                        <input type="checkbox" class="task-checkbox">
+                        <div class="task-content">
+                            <span class="task-text">Eat 5+ servings of vegetables</span>
+                            <span class="task-badge badge-priority">Priority</span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Diet Plan -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon icon-diet">
+                        <i class="fas fa-apple-alt"></i>
+                    </div>
+                    <div class="card-title">Smart Diet Plan</div>
+                </div>
+                
+                <div class="diet-section">
+                    <div class="diet-category">🍳 Breakfast</div>
+                    <div class="meal-item">
+                        <span class="meal-name">Oatmeal with berries & almonds</span>
+                        <span class="meal-calories">350 cal</span>
+                    </div>
+                    <div class="meal-item">
+                        <span class="meal-name">Green tea</span>
+                        <span class="meal-calories">0 cal</span>
+                    </div>
+                </div>
+
+                <div class="diet-section">
+                    <div class="diet-category">🥗 Lunch</div>
+                    <div class="meal-item">
+                        <span class="meal-name">Grilled chicken with quinoa</span>
+                        <span class="meal-calories">450 cal</span>
+                    </div>
+                    <div class="meal-item">
+                        <span class="meal-name">Mixed green salad with olive oil</span>
+                        <span class="meal-calories">200 cal</span>
+                    </div>
+                </div>
+
+                <div class="diet-section">
+                    <div class="diet-category">🍲 Dinner</div>
+                    <div class="meal-item">
+                        <span class="meal-name">Baked salmon with steamed broccoli</span>
+                        <span class="meal-calories">400 cal</span>
+                    </div>
+                    <div class="meal-item">
+                        <span class="meal-name">Brown rice</span>
+                        <span class="meal-calories">150 cal</span>
+                    </div>
+                </div>
+
+                <div class="avoid-foods">
+                    <div class="avoid-label">
+                        <i class="fas fa-exclamation-circle"></i> Avoid Foods
+                    </div>
+                    <div class="avoid-list" id="avoidFoodsList">
+                        <span class="avoid-badge">Sugary drinks</span>
+                        <span class="avoid-badge">Fried foods</span>
+                        <span class="avoid-badge">Processed meat</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Medication Tracker -->
+        <div class="card full-width">
+            <div class="card-header">
+                <div class="card-icon icon-medication">
+                    <i class="fas fa-pills"></i>
+                </div>
+                <div class="card-title">Medication Tracker</div>
+            </div>
+
+            <div id="medicationsContainer">
+                <div style="text-align: center; color: #999; padding: 20px;">
+                    No medications added yet
+                </div>
+            </div>
+
+            <!-- Add Medication Form -->
+            <div class="add-medication-form">
+                <h4 style="color: #333; margin-bottom: 15px;">➕ Add New Medication</h4>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px;">
+                    <div class="form-group">
+                        <label>Medication Name *</label>
+                        <input type="text" id="medName" placeholder="e.g., Aspirin">
+                    </div>
+                    <div class="form-group">
+                        <label>Dosage *</label>
+                        <input type="text" id="medDosage" placeholder="e.g., 100mg">
+                    </div>
+                    <div class="form-group">
+                        <label>Frequency *</label>
+                        <select id="medFrequency">
+                            <option value="">Select frequency</option>
+                            <option value="once">Once daily</option>
+                            <option value="twice">Twice daily</option>
+                            <option value="thrice">Three times daily</option>
+                            <option value="as-needed">As needed</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="padding-top: 30px;">
+                        <button class="btn btn-primary" onclick="addMedication()">
+                            <i class="fas fa-plus"></i> Add
+                        </button>
+                    </div>
+                </div>
+                <p style="font-size: 0.85rem; color: #666; margin-top: 10px;">
+                    <i class="fas fa-info-circle"></i> Note: Do not prescribe yourself medications. This is for tracking only.
+                </p>
+            </div>
+        </div>
+
+        <!-- Smart Reminders -->
+        <div class="row">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon icon-reminder">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                    <div class="card-title">Smart Reminders</div>
+                </div>
+                
+                <div id="remindersContainer">
+                    <div class="reminder-alert alert-danger">
+                        <div class="alert-icon"><i class="fas fa-heartbeat"></i></div>
+                        <div class="alert-content">
+                            <div class="alert-title">High Activity Gap Detected</div>
+                            <div class="alert-text">You haven't had any activity in the last 3 hours. Time to take a walk!</div>
+                        </div>
+                    </div>
+
+                    <div class="reminder-alert alert-warning">
+                        <div class="alert-icon"><i class="fas fa-weight"></i></div>
+                        <div class="alert-content">
+                            <div class="alert-title">Weight Trend Alert</div>
+                            <div class="alert-text">Your weight has increased by 2 lbs this week. Focus on diet and exercise.</div>
+                        </div>
+                    </div>
+
+                    <div class="reminder-alert alert-info">
+                        <div class="alert-icon"><i class="fas fa-droplet"></i></div>
+                        <div class="alert-content">
+                            <div class="alert-title">Glucose Check Due</div>
+                            <div class="alert-text">You should check your glucose levels. You last recorded: 2 days ago.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weekly Goals -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon icon-goals">
+                        <i class="fas fa-target"></i>
+                    </div>
+                    <div class="card-title">Weekly Goals</div>
+                </div>
+
+                <div class="goal-item">
+                    <div class="goal-header">
+                        <span class="goal-name">Steps</span>
+                        <span class="goal-current">6,245 / 70,000</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 8.9%">9%</div>
+                    </div>
+                </div>
+
+                <div class="goal-item">
+                    <div class="goal-header">
+                        <span class="goal-name">Active Minutes</span>
+                        <span class="goal-current">45 / 150</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 30%">30%</div>
+                    </div>
+                </div>
+
+                <div class="goal-item">
+                    <div class="goal-header">
+                        <span class="goal-name">Water Intake</span>
+                        <span class="goal-current">5 / 8 glasses</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 62.5%">63%</div>
+                    </div>
+                </div>
+
+                <div class="goal-item">
+                    <div class="goal-header">
+                        <span class="goal-name">Sleep Goal</span>
+                        <span class="goal-current">6.5 / 8 hours</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 81%">81%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tips & Resources -->
+        <div class="card full-width">
+            <div class="card-header">
+                <div class="card-icon icon-daily">
+                    <i class="fas fa-lightbulb"></i>
+                </div>
+                <div class="card-title">Health Tips & Resources</div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div style="background: #f8f9fa; padding: 12px; border-radius: 8px; border-left: 4px solid #4ecdc4;">
+                    <strong style="color: #333;">💧 Hydration Tip</strong>
+                    <p style="color: #666; font-size: 0.9rem; margin-top: 5px;">Drink water regularly throughout the day. Dehydration can increase blood glucose levels and affect blood pressure.</p>
+                </div>
+
+                <div style="background: #f8f9fa; padding: 12px; border-radius: 8px; border-left: 4px solid #667eea;">
+                    <strong style="color: #333;">🚶 Exercise Tip</strong>
+                    <p style="color: #666; font-size: 0.9rem; margin-top: 5px;">30 minutes of moderate exercise most days helps manage weight, blood pressure, and glucose levels.</p>
+                </div>
+
+                <div style="background: #f8f9fa; padding: 12px; border-radius: 8px; border-left: 4px solid #ff6b6b;">
+                    <strong style="color: #333;">😴 Sleep Tip</strong>
+                    <p style="color: #666; font-size: 0.9rem; margin-top: 5px;">Aim for 7-9 hours of quality sleep. Poor sleep increases stress hormones and affects metabolism.</p>
+                </div>
+
+                <div style="background: #f8f9fa; padding: 12px; border-radius: 8px; border-left: 4px solid #45b7d1;">
+                    <strong style="color: #333;">🧘 Stress Management</strong>
+                    <p style="color: #666; font-size: 0.9rem; margin-top: 5px;">Practice meditation or deep breathing for 10 minutes daily to reduce stress and support heart health.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BACKEND_URL = 'http://127.0.0.1:5000';
+        let currentHealthData = null;
+
+        // Utility: Parse numeric values
+        function parseNumeric(value) {
+            if (value === null || value === undefined) return null;
+            if (typeof value === 'number') return value;
+            if (typeof value === 'string') {
+                if (value.includes('/')) return parseFloat(value.split('/')[0]);
+                return parseFloat(value);
+            }
+            return null;
+        }
+
+        // Get or create user_id
+        function getUserId() {
+            const urlParams = new URLSearchParams(window.location.search);
+            let userId = urlParams.get('user_id') || localStorage.getItem('user_id');
+            if (!userId) {
+                userId = `user_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+            }
+            if (!localStorage.getItem('user_id')) {
+                localStorage.setItem('user_id', userId);
+            }
+            return userId;
+        }
+
+        // Load latest health data from backend
+        async function loadHealthData() {
+            try {
+                const userId = getUserId();
+                console.log('[Health Plan] Loading data for user:', userId);
+                
+                const response = await fetch(`${BACKEND_URL}/api/health-plan/latest?user_id=${encodeURIComponent(userId)}`);
+                const result = await response.json();
+                
+                if (!result.success || !result.data) {
+                    showNoDataState();
+                    return;
+                }
+                
+                currentHealthData = result.parsed;
+                console.log('[Health Plan] Loaded data:', currentHealthData);
+                
+                updateMetricsDisplay();
+                generateDailyPlan();
+                generateDietPlan();
+                generateReminders();
+                generateWeeklyGoals();
+                loadMedications();
+                
+            } catch (error) {
+                console.error('[Health Plan] Error loading data:', error);
+                showNoDataState();
+            }
+        }
+
+        // Show "No Data" state
+        function showNoDataState() {
+            document.getElementById('todaysPlan').innerHTML = `
+                <div style="text-align: center; padding: 30px; color: #999;">
+                    <i class="fas fa-inbox" style="font-size: 2rem; margin-bottom: 10px;"></i>
+                    <p><strong>No health data available</strong></p>
+                    <p style="font-size: 0.9rem;">Go to the Health Dashboard and complete an assessment to generate personalized recommendations.</p>
+                </div>
+            `;
+            
+            document.getElementById('remindersContainer').innerHTML = `
+                <div style="text-align: center; padding: 30px; color: #999;">
+                    <i class="fas fa-chart-line" style="font-size: 2rem; margin-bottom: 10px;"></i>
+                    <p>Health insights will appear once you complete an assessment.</p>
+                </div>
+            `;
+            
+            // Disable BMI and Glucose displays
+            document.getElementById('bmiValue').textContent = '-';
+            document.getElementById('bmiStatus').innerHTML = '';
+            document.getElementById('glucoseValue').textContent = '-';
+            document.getElementById('glucoseStatus').innerHTML = '';
+        }
+
+        // Update metrics display
+        function updateMetricsDisplay() {
+            if (!currentHealthData) return;
+
+            const data = currentHealthData;
+            
+            // Diabetes Risk
+            if (data.diabetes_risk !== null) {
+                document.getElementById('diabetesRisk').textContent = (data.diabetes_risk * 100).toFixed(0) + '%';
+                document.getElementById('diabetesRiskBadge').innerHTML = getRiskBadge(data.diabetes_risk);
+            }
+
+            // Heart Disease Risk
+            if (data.heart_risk !== null) {
+                document.getElementById('heartRisk').textContent = (data.heart_risk * 100).toFixed(0) + '%';
+                document.getElementById('heartRiskBadge').innerHTML = getRiskBadge(data.heart_risk);
+            }
+
+            // BMI
+            if (data.bmi !== null) {
+                document.getElementById('bmiValue').textContent = data.bmi.toFixed(1);
+                document.getElementById('bmiStatus').innerHTML = getBMIStatus(data.bmi);
+            }
+
+            // Glucose
+            if (data.glucose !== null) {
+                document.getElementById('glucoseValue').textContent = data.glucose.toFixed(0);
+                document.getElementById('glucoseStatus').innerHTML = getGlucoseStatus(data.glucose);
+            }
+        }
+
+        function getRiskBadge(risk) {
+            if (risk < 0.4) return '<span class="risk-badge risk-low">Low Risk</span>';
+            if (risk < 0.7) return '<span class="risk-badge risk-medium">Medium Risk</span>';
+            return '<span class="risk-badge risk-high">High Risk</span>';
+        }
+
+        function getBMIStatus(bmi) {
+            if (bmi < 18.5) return '<span class="risk-badge risk-low">Underweight</span>';
+            if (bmi < 25) return '<span class="risk-badge risk-low">Normal</span>';
+            if (bmi < 30) return '<span class="risk-badge risk-medium">Overweight</span>';
+            return '<span class="risk-badge risk-high">Obese</span>';
+        }
+
+        function getGlucoseStatus(glucose) {
+            if (glucose < 100) return '<span class="risk-badge risk-low">Fasting Normal</span>';
+            if (glucose < 126) return '<span class="risk-badge risk-medium">Prediabetic Range</span>';
+            return '<span class="risk-badge risk-high">Diabetic Range</span>';
+        }
+
+        async function saveActivityLog() {
+            const userId = localStorage.getItem('user_id') || 'default_user';
+            const today = new Date().toISOString().split('T')[0];
+            
+            // Get form values
+            const steps = document.getElementById('steps-input')?.value;
+            const water = document.getElementById('water-input')?.value;
+            const sleep = document.getElementById('sleep-input')?.value;
+            const exercise = document.getElementById('exercise-input')?.value;
+            
+            // Validate that at least one value is filled
+            if (!steps && !water && !sleep && !exercise) {
+                alert('Please fill in at least one activity field');
+                return;
+            }
+            
+            const activityData = {
+                user_id: userId,
+                log_date: today,
+                steps: steps ? parseInt(steps) : null,
+                water_glasses: water ? parseFloat(water) : null,
+                sleep_hours: sleep ? parseFloat(sleep) : null,
+                exercise_minutes: exercise ? parseInt(exercise) : null
+            };
+            
+            try {
+                // Save activity log
+                const response = await fetch('http://127.0.0.1:5000/api/daily-activity/log', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(activityData)
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Failed to save activity log');
+                }
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Update activity tracking timestamp
+                    try {
+                        await fetch('http://127.0.0.1:5000/api/activity-tracking/update', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                user_id: userId,
+                                type: 'activity'
+                            })
+                        });
+                    } catch (e) {
+                        console.warn('[WARN] Failed to update activity tracking:', e);
+                    }
+                    
+                    // Clear form
+                    document.getElementById('steps-input').value = '';
+                    document.getElementById('water-input').value = '';
+                    document.getElementById('sleep-input').value = '';
+                    document.getElementById('exercise-input').value = '';
+                    
+                    // Show success message
+                    alert('Activity logged successfully! Refreshing weekly goals...');
+                    
+                    // Refresh weekly goals to show updated progress
+                    generateWeeklyGoals();
+                } else {
+                    alert('Failed to save activity: ' + (result.error || 'Unknown error'));
+                }
+            } catch (error) {
+                console.error('[ERROR] Failed to save activity log:', error);
+                alert('Error saving activity: ' + error.message);
+            }
+        }
+
+        // Generate TODAY'S HEALTH PLAN based on actual data
+        function generateDailyPlan() {
+            if (!currentHealthData) return;
+
+            const tasks = [];
+            const data = currentHealthData;
+
+            // HIGH GLUCOSE
+            if (data.glucose !== null && data.glucose > 125) {
+                tasks.push({
+                    text: "Check blood glucose levels",
+                    priority: "Priority",
+                    icon: "fa-droplet"
+                });
+                tasks.push({
+                    text: "Limit sugar and refined carbs today",
+                    priority: "Priority",
+                    icon: "fa-apple-alt"
+                });
+            }
+
+            // HIGH BMI
+            if (data.bmi !== null && data.bmi > 25) {
+                const exerciseMin = data.bmi > 30 ? "45 minutes" : "30 minutes";
+                tasks.push({
+                    text: `${exerciseMin} of moderate exercise`,
+                    priority: "Priority",
+                    icon: "fa-running"
+                });
+                tasks.push({
+                    text: "Focus on portion control at meals",
+                    priority: "Priority",
+                    icon: "fa-bowl-food"
+                });
+            }
+
+            // HIGH BP
+            if (data.bp !== null && data.bp > 140) {
+                tasks.push({
+                    text: "Check blood pressure",
+                    priority: "Priority",
+                    icon: "fa-heartbeat"
+                });
+                tasks.push({
+                    text: "Reduce sodium intake today",
+                    priority: "Important",
+                    icon: "fa-ban"
+                });
+            }
+
+            // Smoking status alert
+            if (data.smoking === 'yes' || data.smoking === 'true') {
+                tasks.push({
+                    text: "Consider smoking cessation support",
+                    priority: "Priority",
+                    icon: "fa-cigarette"
+                });
+            }
+
+            // Always add basic tasks (if not already high-risk)
+            if (tasks.length === 0) {
+                tasks.push({
+                    text: "30 minutes of moderate walking",
+                    priority: "Priority",
+                    icon: "fa-walking"
+                });
+            }
+
+            // Universal daily tasks
+            tasks.push({
+                text: `Drink ${calculateWaterIntake(data.bmi)} glasses of water`,
+                priority: "Daily",
+                icon: "fa-water"
+            });
+            tasks.push({
+                text: "Light yoga or stretching (15 min)",
+                priority: "Daily",
+                icon: "fa-person-hiking"
+            });
+            tasks.push({
+                text: "Track your meals for today",
+                priority: "Daily",
+                icon: "fa-utensils"
+            });
+
+            // Render tasks
+            const taskList = document.getElementById('todaysPlan');
+            taskList.innerHTML = tasks.map((task, idx) => `
+                <li class="task-item">
+                    <input type="checkbox" class="task-checkbox">
+                    <div class="task-content">
+                        <span class="task-text"><i class="fas ${task.icon}"></i> ${task.text}</span>
+                        <span class="task-badge ${task.priority === 'Priority' ? 'badge-priority' : task.priority === 'Important' ? 'badge-medium' : 'badge-normal'}">${task.priority}</span>
+                    </div>
+                </li>
+            `).join('');
+        }
+
+        // Calculate water intake based on BMI
+        function calculateWaterIntake(bmi) {
+            if (!bmi) return 8;
+            const requiredMl = bmi * 30; // 30ml per kg (approx weight)
+            const glasses = Math.ceil(requiredMl / 250); // 250ml per glass
+            return Math.max(8, Math.min(glasses, 12)); // Between 8-12
+        }
+
+        // Generate DIET PLAN based on conditions
+        function generateDietPlan() {
+            if (!currentHealthData) return;
+
+            const data = currentHealthData;
+            const restrictions = [];
+
+            if (data.diabetes_risk > 0.5 || (data.glucose && data.glucose > 125)) {
+                restrictions.push('Sugary drinks', 'White bread', 'High-sugar fruits', 'Processed snacks');
+            }
+
+            if (data.heart_risk > 0.5) {
+                restrictions.push('Saturated fats', 'Fried foods', 'Processed meat', 'High-sodium foods');
+            }
+
+            if (data.bmi > 25) {
+                restrictions.push('Sugary desserts', 'Full-fat dairy', 'Fried snacks', 'Alcohol (excess)');
+            }
+
+            // Update avoid foods list
+            const foodList = document.getElementById('avoidFoodsList');
+            if (restrictions.length > 0) {
+                foodList.innerHTML = [...new Set(restrictions)].slice(0, 8).map(food => 
+                    `<span class="avoid-badge">${food}</span>`
+                ).join('');
+            } else {
+                foodList.innerHTML = '<p style="color: #999;">No specific restrictions needed</p>';
+            }
+        }
+
+        // Generate SMART REMINDERS based on actual data
+        function generateReminders() {
+            if (!currentHealthData) return;
+
+            const data = currentHealthData;
+            const reminders = [];
+
+            // High glucose reminder
+            if (data.glucose > 125) {
+                reminders.push({
+                    icon: 'fa-droplet',
+                    type: 'danger',
+                    title: 'Glucose Level Alert',
+                    text: `Your glucose is ${data.glucose.toFixed(0)} mg/dL (elevated). Reduce sugar intake and increase physical activity today.`
+                });
+            }
+
+            // High BMI reminder
+            if (data.bmi > 30) {
+                reminders.push({
+                    icon: 'fa-weight',
+                    type: 'danger',
+                    title: 'Weight Management Alert',
+                    text: `Your BMI is ${data.bmi.toFixed(1)} (obese range). Focus on calorie-controlled diet and regular exercise.`
+                });
+            } else if (data.bmi > 25) {
+                reminders.push({
+                    icon: 'fa-weight',
+                    type: 'warning',
+                    title: 'Overweight Alert',
+                    text: `Your BMI is ${data.bmi.toFixed(1)} (overweight). Increase physical activity and watch portion sizes.`
+                });
+            }
+
+            // High BP reminder
+            if (data.bp > 140) {
+                reminders.push({
+                    icon: 'fa-heartbeat',
+                    type: 'danger',
+                    title: 'High Blood Pressure Alert',
+                    text: `Your BP is ${data.bp.toFixed(0)} mmHg.Reduce sodium, manage stress, and consult your doctor.`
+                });
+            }
+
+            // High diabetes risk
+            if (data.diabetes_risk > 0.6) {
+                reminders.push({
+                    icon: 'fa-exclamation-triangle',
+                    type: 'danger',
+                    title: 'Diabetes Risk Alert',
+                    text: `Your diabetes risk is ${(data.diabetes_risk * 100).toFixed(0)}%. Monitor glucose regularly and maintain a healthy lifestyle.`
+                });
+            }
+
+            // High heart risk
+            if (data.heart_risk > 0.6) {
+                reminders.push({
+                    icon: 'fa-heart',
+                    type: 'danger',
+                    title: 'Heart Health Alert',
+                    text: `Your heart disease risk is ${(data.heart_risk * 100).toFixed(0)}%. Exercise regularly and reduce fatty foods.`
+                });
+            }
+
+            // Smoking alert
+            if (data.smoking === 'yes' || data.smoking === 'true') {
+                reminders.push({
+                    icon: 'fa-cigarette',
+                    type: 'warning',
+                    title: 'Smoking',
+                    text: 'Quitting smoking is the most impactful step for your health. Consider consulting a cessation specialist.'
+                });
+            }
+
+            // If no specific alerts, show general reminder
+            if (reminders.length === 0) {
+                reminders.push({
+                    icon: 'fa-check-circle',
+                    type: 'info',
+                    title: 'Keep It Up!',
+                    text: 'Your health metrics are within good ranges. Continue maintaining your healthy lifestyle.'
+                });
+            }
+
+            // Render reminders
+            const container = document.getElementById('remindersContainer');
+            container.innerHTML = reminders.map(reminder => `
+                <div class="reminder-alert alert-${reminder.type}">
+                    <div class="alert-icon"><i class="fas ${reminder.icon}"></i></div>
+                    <div class="alert-content">
+                        <div class="alert-title">${reminder.title}</div>
+                        <div class="alert-text">${reminder.text}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Generate WEEKLY GOALS based on risk level
+        async function generateWeeklyGoals() {
+            if (!currentHealthData) return;
+
+            const data = currentHealthData;
+            const userId = localStorage.getItem('user_id') || 'default_user';
+            
+            // Determine exercise level based on risk
+            let stepGoal = 70000;
+            let activeMinutesGoal = 150;
+            let sleepGoal = 49; // 7 hours per night * 7 days
+            
+            if (data.diabetes_risk > 0.7 || data.heart_risk > 0.7 || data.bmi > 30) {
+                stepGoal = 100000;
+                activeMinutesGoal = 200;
+            } else if (data.diabetes_risk > 0.5 || data.heart_risk > 0.5 || data.bmi > 25) {
+                stepGoal = 80000;
+                activeMinutesGoal = 175;
+            }
+
+            const waterGoal = calculateWaterIntake(data.bmi);
+            
+            try {
+                // Fetch weekly progress from backend
+                const response = await fetch(`http://127.0.0.1:5000/api/daily-activity/week?user_id=${userId}&step_goal=${stepGoal}&water_goal=${waterGoal}&sleep_goal=${sleepGoal}&exercise_goal=${activeMinutesGoal}`);
+                
+                if (!response.ok) throw new Error('Failed to fetch weekly activity');
+                
+                const activityData = await response.json();
+                const progress = activityData.progress || {};
+                
+                const goals = [
+                    {
+                        name: 'Steps',
+                        goal: stepGoal.toLocaleString(),
+                        current: (progress.steps?.total || 0).toLocaleString(),
+                        percentage: Math.min(100, (progress.steps?.percentage || 0)),
+                        remaining: progress.steps?.remaining || stepGoal
+                    },
+                    {
+                        name: 'Active Minutes',
+                        goal: activeMinutesGoal,
+                        current: progress.active_minutes?.total || 0,
+                        percentage: Math.min(100, (progress.active_minutes?.percentage || 0)),
+                        remaining: progress.active_minutes?.remaining || activeMinutesGoal
+                    },
+                    {
+                        name: 'Water Intake',
+                        goal: waterGoal + ' glasses',
+                        current: (progress.water?.total || 0) + ' glasses',
+                        percentage: Math.min(100, (progress.water?.percentage || 0)),
+                        remaining: Math.max(0, (progress.water?.remaining || waterGoal))
+                    },
+                    {
+                        name: 'Sleep Hours',
+                        goal: (sleepGoal / 7).toFixed(1) + ' hrs/night',
+                        current: (progress.sleep?.total || 0).toFixed(1) + ' hrs total',
+                        percentage: Math.min(100, (progress.sleep?.percentage || 0)),
+                        remaining: Math.max(0, (progress.sleep?.remaining || sleepGoal))
+                    }
+                ];
+                
+                updateGoalsDisplay(goals);
+            } catch (error) {
+                console.error('[ERROR] Failed to load weekly activity:', error);
+                // Fallback to placeholder data
+                const goals = [
+                    { name: 'Steps', goal: stepGoal.toLocaleString(), current: 'No data logged', percentage: 0 },
+                    { name: 'Active Minutes', goal: activeMinutesGoal, current: 'No data logged', percentage: 0 },
+                    { name: 'Water Intake', goal: waterGoal + ' glasses', current: 'No data logged', percentage: 0 },
+                    { name: 'Sleep Hours', goal: (sleepGoal / 7).toFixed(1) + ' hrs/night', current: 'No data logged', percentage: 0 }
+                ];
+                updateGoalsDisplay(goals);
+            }
+        }
+
+        function updateGoalsDisplay(goals) {
+            const goalItems = document.querySelectorAll('.goal-item');
+            
+            goalItems.forEach((item, index) => {
+                if (index < goals.length) {
+                    const goal = goals[index];
+                    const headerSpans = item.querySelectorAll('.goal-header span');
+                    const progressFill = item.querySelector('.progress-fill');
+                    
+                    if (headerSpans.length >= 2) {
+                        headerSpans[1].textContent = `${goal.current} / ${goal.goal}`;
+                    }
+                    
+                    if (progressFill) {
+                        const percentage = goal.percentage || 0;
+                        progressFill.style.width = percentage + '%';
+                        progressFill.textContent = percentage.toFixed(0) + '%';
+                    }
+                }
+            });
+        }
+
+        // Load medications from localStorage
+        function loadMedications() {
+            const medications = JSON.parse(localStorage.getItem('medications')) || [];
+            const container = document.getElementById('medicationsContainer');
+
+            if (medications.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">No medications added yet. Add your first medication above.</div>';
+                return;
+            }
+
+            container.innerHTML = medications.map(med => `
+                <div class="medication-tracker">
+                    <div class="med-header">
+                        <span class="med-name">${med.name}</span>
+                        <span class="med-dosage">${med.dosage}</span>
+                        <button class="btn btn-secondary btn-small" onclick="deleteMedication(${med.id});">Delete</button>
+                    </div>
+                    <div class="med-times">
+                        ${med.times.map((time, idx) => `
+                            <label class="med-time">
+                                <input type="checkbox" onchange="updateMedicationCheck(${med.id}, '${time}')">
+                                <span class="time-label">${time}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addMedication() {
+            const name = document.getElementById('medName').value.trim();
+            const dosage = document.getElementById('medDosage').value.trim();
+            const frequency = document.getElementById('medFrequency').value;
+
+            if (!name || !dosage || !frequency) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            const medications = JSON.parse(localStorage.getItem('medications')) || [];
+            
+            const med = {
+                id: Date.now(),
+                name: name,
+                dosage: dosage,
+                frequency: frequency,
+                times: getMedicationTimes(frequency),
+                checklist: {}
+            };
+
+            med.times.forEach(time => {
+                med.checklist[time] = false;
+            });
+
+            medications.push(med);
+            localStorage.setItem('medications', JSON.stringify(medications));
+
+            document.getElementById('medName').value = '';
+            document.getElementById('medDosage').value = '';
+            document.getElementById('medFrequency').value = '';
+
+            loadMedications();
+        }
+
+        function getMedicationTimes(frequency) {
+            const times = [];
+            switch(frequency) {
+                case 'once':
+                    times.push('8:00 AM');
+                    break;
+                case 'twice':
+                    times.push('8:00 AM', '8:00 PM');
+                    break;
+                case 'thrice':
+                    times.push('8:00 AM', '1:00 PM', '8:00 PM');
+                    break;
+                case 'as-needed':
+                    times.push('As needed');
+                    break;
+            }
+            return times;
+        }
+
+        function deleteMedication(id) {
+            const medications = JSON.parse(localStorage.getItem('medications')) || [];
+            const filtered = medications.filter(m => m.id !== id);
+            localStorage.setItem('medications', JSON.stringify(filtered));
+            loadMedications();
+        }
+
+        function updateMedicationCheck(id, time) {
+            const medications = JSON.parse(localStorage.getItem('medications')) || [];
+            const med = medications.find(m => m.id === id);
+            if (med) {
+                med.checklist[time] = !med.checklist[time];
+                localStorage.setItem('medications', JSON.stringify(medications));
+            }
+        }
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            console.log('[Health Plan] Initializing dashboard...');
+            loadHealthData();
+        });
+    </script>
+</body>
+</html>

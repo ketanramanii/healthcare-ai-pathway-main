@@ -42,9 +42,9 @@ Option A — quick static server (recommended):
   1. In a separate terminal, serve the `template` folder so your browser can load the HTML page from http://127.0.0.1:8000
      - cd ../template
      - py -3 -m http.server 8000
-  2. Open http://127.0.0.1:8000/health-risk-predictor.html and choose a dedicated page:
-     - Diabetes: http://127.0.0.1:8000/diabetes-risk-predictor.html
-     - Heart: http://127.0.0.1:8000/heart-risk-predictor.html
+  2. Open http://127.0.0.1:8000/unified-health-dashboard.html for the Unified Health Dashboard
+     - URL: http://127.0.0.1:8000/unified-health-dashboard.html
+     - Features: Diabetes, Heart, and Skin disease predictions in one interface
 
 Troubleshooting
 - If the frontend shows "Failed to load metadata" ensure:

@@ -1,23 +1,23 @@
 # Health Risk Prediction - Results Storage & Admin Guide
 
 ## Overview
-The Health Risk Predictor now automatically saves all prediction results. Users can test for diabetes and/or heart disease, and both results will be stored for admin review.
+The Unified Health Dashboard automatically saves all prediction results. Users can upload a health report and get predictions for diabetes, heart disease, and skin conditions all in one interface.
 
 ---
 
 ## For Users (Patients)
 
-### How to Use Health Risk Predictor
+### How to Use Unified Health Dashboard
 
-1. **Open** the model selector: `health-risk-predictor.html`
-   - Diabetes page: `diabetes-risk-predictor.html`
-   - Heart page: `heart-risk-predictor.html`
+1. **Open** the Unified Dashboard: `unified-health-dashboard.html`
+   - Single interface for all health predictions
+   - Supports: Diabetes, Heart Disease, and Skin Disease predictions
 
 2. **Enter Your Name** (Required for saving results)
    - This field is mandatory to save your results
    - Used to track which patient completed which tests
 
-3. **Choose the Disease Page**
+3. **Upload Health Report**
    - Open either the Diabetes page or Heart page
    - You can run BOTH tests separately and each result is saved
 

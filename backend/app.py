@@ -18,7 +18,7 @@ import joblib
 
 from health_risk_engine.engine import calculate_health_risk
 from health_risk_engine.explanation import explain_risk, generate_advanced_insights
-from health_risk_engine.report_storage import get_report_storage
+from health_risk_engine.report_storage import get_report_storage, get_activity_logger
 from health_risk_engine.pdf_generator import get_pdf_generator
 from upload_routes import upload_bp
 
@@ -408,6 +408,309 @@ def api_compare_reports():
     
     except Exception as e:
         error_msg = f"Error comparing reports: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        return jsonify({"error": error_msg}), 500
+
+
+@app.route('/api/health-plan/latest', methods=['GET'])
+def api_health_plan_latest():
+    """Get the latest health report for personalized health plan generation."""
+    try:
+        user_id = request.args.get('user_id')
+        if not user_id:
+            return jsonify({"error": "user_id parameter is required"}), 400
+        
+        storage = get_report_storage()
+        latest_report = storage.get_last_report(user_id)
+        
+        if not latest_report:
+            return jsonify({
+                "success": False,
+                "message": "No health data available",
+                "data": None
+            })
+        
+        # Parse numeric values
+        return jsonify({
+            "success": True,
+            "data": latest_report,
+            "parsed": {
+                "age": _parse_numeric(latest_report.get('user_age')),
+                "bmi": _parse_numeric(latest_report.get('user_bmi')),
+                "glucose": _parse_numeric(latest_report.get('user_glucose')),
+                "bp": _parse_numeric(latest_report.get('user_bp')),
+                "smoking": latest_report.get('user_smoking', 'No').lower(),
+                "diabetes_risk": _parse_numeric(latest_report.get('diabetes_risk')),
+                "heart_risk": _parse_numeric(latest_report.get('heart_risk')),
+                "created_at": latest_report.get('created_at')
+            }
+        })
+    
+    except Exception as e:
+        error_msg = f"Error fetching health plan data: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": error_msg}), 500
+
+
+@app.route('/api/daily-activity/log', methods=['POST'])
+def api_log_daily_activity():
+    """Log daily activity (steps, water, sleep, exercise)."""
+    try:
+        data = request.get_json() or {}
+        user_id = data.get('user_id')
+        log_date = data.get('log_date')
+        
+        if not user_id or not log_date:
+            return jsonify({"error": "user_id and log_date are required"}), 400
+        
+        activity_logger = get_activity_logger()
+        log_id = activity_logger.log_activity(
+            user_id=user_id,
+            log_date=log_date,
+            steps=data.get('steps'),
+            water_glasses=data.get('water_glasses'),
+            sleep_hours=data.get('sleep_hours'),
+            active_minutes=data.get('active_minutes'),
+            exercise_minutes=data.get('exercise_minutes'),
+            notes=data.get('notes')
+        )
+        
+        if log_id:
+            return jsonify({
+                "success": True,
+                "log_id": log_id,
+                "message": f"Activity logged for {log_date}"
+            })
+        else:
+            return jsonify({"success": False, "error": "Failed to log activity"}), 500
+    
+    except Exception as e:
+        error_msg = f"Error logging daily activity: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": error_msg}), 500
+
+
+@app.route('/api/daily-activity/today', methods=['GET'])
+def api_get_today_activity():
+    """Get today's activity log."""
+    try:
+        from datetime import date
+        user_id = request.args.get('user_id')
+        if not user_id:
+            return jsonify({"error": "user_id parameter is required"}), 400
+        
+        today = str(date.today())
+        activity_logger = get_activity_logger()
+        log = activity_logger.get_daily_log(user_id, today)
+        
+        return jsonify({
+            "success": True,
+            "log": log,
+            "date": today
+        })
+    
+    except Exception as e:
+        error_msg = f"Error fetching today's activity: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        return jsonify({"error": error_msg}), 500
+
+
+@app.route('/api/daily-activity/week', methods=['GET'])
+def api_get_weekly_activity():
+    """Get weekly activity and progress toward goals."""
+    try:
+        from datetime import date
+        user_id = request.args.get('user_id')
+        if not user_id:
+            return jsonify({"error": "user_id parameter is required"}), 400
+        
+        # Get optional goal parameters
+        step_goal = int(request.args.get('step_goal', 70000))
+        water_goal = int(request.args.get('water_goal', 8))
+        sleep_goal = int(request.args.get('sleep_goal', 49))  # 7 hours * 7 days
+        exercise_goal = int(request.args.get('exercise_goal', 150))
+        
+        today = str(date.today())
+        activity_logger = get_activity_logger()
+        
+        logs = activity_logger.get_weekly_logs(user_id, today)
+        progress = activity_logger.calculate_weekly_progress(
+            user_id, today,
+            step_goal=step_goal,
+            water_goal=water_goal,
+            sleep_goal=sleep_goal,
+            exercise_goal=exercise_goal
+        )
+        
+        return jsonify({
+            "success": True,
+            "logs": logs,
+            "progress": progress,
+            "end_date": today
+        })
+    
+    except Exception as e:
+        error_msg = f"Error fetching weekly activity: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": error_msg}), 500
+
+
+# ==== MEDICATION & REMINDER ENDPOINTS ====
+
+@app.route('/api/medications/add', methods=['POST'])
+def api_add_medication():
+    """Add a new medication for a user."""
+    try:
+        data = request.get_json() or {}
+        user_id = data.get('user_id')
+        medication_name = data.get('medication_name')
+        dosage = data.get('dosage')
+        scheduled_time = data.get('scheduled_time')  # HH:MM format
+        
+        if not all([user_id, medication_name, dosage, scheduled_time]):
+            return jsonify({"error": "user_id, medication_name, dosage, and scheduled_time are required"}), 400
+        
+        storage = get_report_storage()
+        med_id = storage.add_medication(
+            user_id=user_id,
+            medication_name=medication_name,
+            dosage=dosage,
+            scheduled_time=scheduled_time,
+            frequency=data.get('frequency', 'daily'),
+            notes=data.get('notes')
+        )
+        
+        if med_id:
+            return jsonify({
+                "success": True,
+                "medication_id": med_id,
+                "message": f"Medication '{medication_name}' added successfully"
+            })
+        else:
+            return jsonify({"success": False, "error": "Failed to add medication"}), 500
+    
+    except Exception as e:
+        error_msg = f"Error adding medication: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        return jsonify({"error": error_msg}), 500
+
+
+@app.route('/api/medications/list', methods=['GET'])
+def api_get_medications():
+    """Get all medications for a user."""
+    try:
+        user_id = request.args.get('user_id')
+        if not user_id:
+            return jsonify({"error": "user_id parameter is required"}), 400
+        
+        storage = get_report_storage()
+        medications = storage.get_user_medications(user_id)
+        
+        return jsonify({
+            "success": True,
+            "medications": medications,
+            "count": len(medications)
+        })
+    
+    except Exception as e:
+        error_msg = f"Error fetching medications: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        return jsonify({"error": error_msg}), 500
+
+
+@app.route('/api/medications/mark-taken', methods=['POST'])
+def api_mark_medication_taken():
+    """Mark a medication as taken on a specific date."""
+    try:
+        data = request.get_json() or {}
+        user_id = data.get('user_id')
+        medication_id = data.get('medication_id')
+        taken_date = data.get('taken_date')  # YYYY-MM-DD format
+        
+        if not all([user_id, medication_id, taken_date]):
+            return jsonify({"error": "user_id, medication_id, and taken_date are required"}), 400
+        
+        storage = get_report_storage()
+        result = storage.mark_medication_taken(user_id, medication_id, taken_date)
+        
+        if result is not None:
+            return jsonify({
+                "success": True,
+                "message": "Medication marked as taken"
+            })
+        else:
+            return jsonify({"success": False, "error": "Failed to mark medication as taken"}), 500
+    
+    except Exception as e:
+        error_msg = f"Error marking medication as taken: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": error_msg}), 500
+
+
+@app.route('/api/reminders', methods=['GET'])
+def api_get_reminders():
+    """Get all reminders (medication + smart activity/glucose reminders)."""
+    try:
+        user_id = request.args.get('user_id')
+        if not user_id:
+            return jsonify({"error": "user_id parameter is required"}), 400
+        
+        storage = get_report_storage()
+        
+        # Get both medication and smart reminders
+        medication_reminders = storage.get_medication_reminders(user_id)
+        smart_reminders = storage.get_smart_reminders(user_id)
+        
+        all_reminders = medication_reminders + smart_reminders
+        
+        return jsonify({
+            "success": True,
+            "reminders": all_reminders,
+            "count": len(all_reminders),
+            "medication_count": len(medication_reminders),
+            "smart_count": len(smart_reminders)
+        })
+    
+    except Exception as e:
+        error_msg = f"Error fetching reminders: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": error_msg}), 500
+
+
+@app.route('/api/activity-tracking/update', methods=['POST'])
+def api_update_activity_tracking():
+    """Update activity/glucose check tracking timestamp."""
+    try:
+        data = request.get_json() or {}
+        user_id = data.get('user_id')
+        activity_type = data.get('type', 'activity')  # 'activity' or 'glucose'
+        
+        if not user_id:
+            return jsonify({"error": "user_id is required"}), 400
+        
+        storage = get_report_storage()
+        success = storage.update_activity_tracking(user_id, activity_type)
+        
+        if success:
+            return jsonify({
+                "success": True,
+                "message": f"{activity_type.capitalize()} tracking updated"
+            })
+        else:
+            return jsonify({"success": False, "error": "Failed to update tracking"}), 500
+    
+    except Exception as e:
+        error_msg = f"Error updating activity tracking: {str(e)}"
         print(f"[ERROR] {error_msg}")
         return jsonify({"error": error_msg}), 500
 
@@ -1277,6 +1580,323 @@ def _predict_for_model(model_name, data):
         error_details = str(e) + "\n" + traceback.format_exc()
         print(f"Prediction error: {error_details}")
         return jsonify({"error": "Prediction failed", "details": str(e)}), 500
+
+
+# ===== HEALTH PLAN & MEDICATION ENDPOINTS =====
+
+@app.route('/health-plan-medication')
+def health_plan_page():
+    """Serve the health plan & medication page."""
+    template_dir = os.path.join(base_dir, '..', 'health', 'template')
+    return send_from_directory(template_dir, 'health-plan-medication.html')
+
+
+@app.route('/api/health-plan/daily', methods=['POST'])
+def generate_daily_plan():
+    """Generate personalized daily health plan based on risk factors."""
+    try:
+        user_data = request.get_json() or {}
+        
+        tasks = []
+        diabetes_risk = user_data.get('diabetes_risk', 0)
+        heart_risk = user_data.get('heart_risk', 0)
+        bmi = user_data.get('bmi')
+        
+        # Priority tasks based on risk
+        if diabetes_risk > 0.5:
+            tasks.append({
+                'text': 'Check blood glucose levels',
+                'priority': 'Priority',
+                'icon': 'droplet'
+            })
+            tasks.append({
+                'text': 'Limit sugar intake today',
+                'priority': 'Priority',
+                'icon': 'ban'
+            })
+        
+        if heart_risk > 0.4:
+            tasks.append({
+                'text': 'Check blood pressure',
+                'priority': 'Priority',
+                'icon': 'heartbeat'
+            })
+            tasks.append({
+                'text': 'Avoid high-salt foods',
+                'priority': 'Priority',
+                'icon': 'ban'
+            })
+        
+        if bmi and (bmi > 25 or bmi < 18.5):
+            tasks.append({
+                'text': '30+ minutes of physical activity',
+                'priority': 'Priority',
+                'icon': 'running'
+            })
+        
+        # Always include basic tasks
+        if len(tasks) < 3:
+            tasks.insert(0, {
+                'text': 'Morning walk or light exercise (20-30 min)',
+                'priority': 'Priority',
+                'icon': 'walking'
+            })
+        
+        tasks.append({
+            'text': 'Drink 8 glasses of water',
+            'priority': 'Daily',
+            'icon': 'tint'
+        })
+        
+        tasks.append({
+            'text': 'Light yoga or stretching (15 min)',
+            'priority': 'Daily',
+            'icon': 'spa'
+        })
+        
+        tasks.append({
+            'text': 'Eat 5+ servings of vegetables',
+            'priority': 'Priority',
+            'icon': 'leaf'
+        })
+        
+        return jsonify({
+            'success': True,
+            'tasks': tasks,
+            'message': 'Daily health plan generated'
+        })
+    
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/health-plan/diet', methods=['POST'])
+def generate_diet_plan():
+    """Generate condition-based diet plan."""
+    try:
+        user_data = request.get_json() or {}
+        
+        diabetes_risk = user_data.get('diabetes_risk', 0)
+        heart_risk = user_data.get('heart_risk', 0)
+        
+        plan = {
+            'breakfast': [],
+            'lunch': [],
+            'dinner': [],
+            'avoid_foods': []
+        }
+        
+        # Base meal suggestions
+        plan['breakfast'] = [
+            {'meal': 'Oatmeal with berries & almonds', 'calories': 350},
+            {'meal': 'Greek yogurt with granola', 'calories': 300},
+            {'meal': 'Whole wheat toast with avocado', 'calories': 280}
+        ]
+        
+        plan['lunch'] = [
+            {'meal': 'Grilled chicken with quinoa', 'calories': 450},
+            {'meal': 'Mixed green salad with olive oil', 'calories': 200},
+            {'meal': 'Lentil soup with whole grain bread', 'calories': 380}
+        ]
+        
+        plan['dinner'] = [
+            {'meal': 'Baked salmon with steamed broccoli', 'calories': 400},
+            {'meal': 'Brown rice and vegetable stir-fry', 'calories': 350},
+            {'meal': 'Lean turkey with roasted vegetables', 'calories': 380}
+        ]
+        
+        # Avoid foods based on conditions
+        if diabetes_risk > 0.5:
+            plan['avoid_foods'].extend([
+                'Sugary drinks',
+                'White bread',
+                'Processed snacks',
+                'High-sugar fruits',
+                'Candy and desserts'
+            ])
+        
+        if heart_risk > 0.4:
+            plan['avoid_foods'].extend([
+                'Saturated fats',
+                'Fried foods',
+                'Processed meat',
+                'High-sodium foods',
+                'Butter and creams'
+            ])
+        
+        # Remove duplicates
+        plan['avoid_foods'] = list(set(plan['avoid_foods']))
+        
+        return jsonify({
+            'success': True,
+            'plan': plan,
+            'message': 'Smart diet plan generated'
+        })
+    
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/health-plan/reminders', methods=['POST'])
+def generate_reminders():
+    """Generate smart reminders based on behavior and trends."""
+    try:
+        user_data = request.get_json() or {}
+        
+        reminders = []
+        
+        diabetes_risk = user_data.get('diabetes_risk', 0)
+        heart_risk = user_data.get('heart_risk', 0)
+        bmi = user_data.get('bmi')
+        age = user_data.get('age')
+        
+        # Risk-based reminders
+        if diabetes_risk > 0.6:
+            reminders.append({
+                'type': 'danger',
+                'title': 'High Blood Sugar Risk',
+                'text': 'Your diabetes risk is elevated. Monitor glucose levels regularly and maintain a healthy diet.',
+                'icon': 'fas fa-exclamation-circle'
+            })
+        
+        if heart_risk > 0.6:
+            reminders.append({
+                'type': 'danger',
+                'title': 'Heart Health Alert',
+                'text': 'Your heart disease risk is elevated. Focus on reducing sodium, exercising regularly, and managing stress.',
+                'icon': 'fas fa-heart'
+            })
+        
+        if bmi and bmi > 30:
+            reminders.append({
+                'type': 'warning',
+                'title': 'Weight Management Needed',
+                'text': 'Your BMI indicates obesity. Consult a nutritionist and increase physical activity.',
+                'icon': 'fas fa-weight'
+            })
+        
+        if age and age > 60:
+            reminders.append({
+                'type': 'info',
+                'title': 'Senior Health Check',
+                'text': 'Regular health checkups are essential at your age. Schedule annual screenings.',
+                'icon': 'fas fa-calendar'
+            })
+        
+        reminders.append({
+            'type': 'info',
+            'title': 'Weekly Check-in Reminder',
+            'text': 'Log your vitals (BP, glucose, weight) this week to track your progress.',
+            'icon': 'fas fa-chart-line'
+        })
+        
+        reminders.append({
+            'type': 'info',
+            'title': 'Medication Time',
+            'text': 'Don\'t forget to take your medications on schedule.',
+            'icon': 'fas fa-pills'
+        })
+        
+        return jsonify({
+            'success': True,
+            'reminders': reminders,
+            'message': 'Smart reminders generated'
+        })
+    
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/medications', methods=['GET', 'POST'])
+def manage_medications():
+    """Manage user medications (add, retrieve)."""
+    try:
+        user_id = request.args.get('user_id') or request.json.get('user_id') if request.method == 'POST' else None
+        
+        if not user_id:
+            user_id = 'default_user'
+        
+        meds_file = os.path.join(base_dir, f'medications_{user_id}.json')
+        
+        if request.method == 'GET':
+            if os.path.exists(meds_file):
+                with open(meds_file, 'r') as f:
+                    medications = json.load(f)
+            else:
+                medications = []
+            
+            return jsonify({
+                'success': True,
+                'user_id': user_id,
+                'medications': medications
+            })
+        
+        elif request.method == 'POST':
+            data = request.get_json() or {}
+            action = data.get('action')
+            
+            # Load existing medications
+            if os.path.exists(meds_file):
+                with open(meds_file, 'r') as f:
+                    medications = json.load(f)
+            else:
+                medications = []
+            
+            if action == 'add':
+                med = {
+                    'id': str(int(time.time() * 1000)),
+                    'name': data.get('name'),
+                    'dosage': data.get('dosage'),
+                    'frequency': data.get('frequency'),
+                    'times': data.get('times', []),
+                    'created_at': time.strftime('%Y-%m-%d %H:%M:%S')
+                }
+                medications.append(med)
+                
+                with open(meds_file, 'w') as f:
+                    json.dump(medications, f, indent=2)
+                
+                return jsonify({
+                    'success': True,
+                    'message': f'Medication "{med["name"]}" added successfully',
+                    'medication': med
+                })
+            
+            elif action == 'delete':
+                med_id = data.get('id')
+                medications = [m for m in medications if m.get('id') != med_id]
+                
+                with open(meds_file, 'w') as f:
+                    json.dump(medications, f, indent=2)
+                
+                return jsonify({
+                    'success': True,
+                    'message': 'Medication removed'
+                })
+            
+            elif action == 'update_check':
+                med_id = data.get('id')
+                time_slot = data.get('time')
+                is_taken = data.get('taken')
+                
+                for med in medications:
+                    if med.get('id') == med_id:
+                        if 'checklist' not in med:
+                            med['checklist'] = {}
+                        med['checklist'][time_slot] = is_taken
+                
+                with open(meds_file, 'w') as f:
+                    json.dump(medications, f, indent=2)
+                
+                return jsonify({
+                    'success': True,
+                    'message': 'Medication marked'
+                })
+            
+            return jsonify({'error': 'Invalid action'}), 400
+    
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 
 # ===== ADMIN ENDPOINTS =====

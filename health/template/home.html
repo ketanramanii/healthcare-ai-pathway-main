@@ -422,10 +422,8 @@
   <div id="particles-js"></div>
   <nav class="topnav">
     <i class="fas fa-user-md logo"></i>
-    <a href="/dashboard">Home</a>
-    <a href="/heart-risk-predictor">Heart Predictor</a>
-    <a href="/diabetes-risk-predictor">Diabetes Predictor</a>
-    <a href="/unified-dashboard">Unified Dashboard</a>
+    <a href="home.html">Home</a>
+    <a href="http://127.0.0.1:5000/dashboard">Unified Health Dashboard</a>
     <div class="user-info">
       <div class="user-avatar" id="userAvatar">U</div>
       <span style="color: white;" id="userName">User</span>
@@ -699,9 +697,7 @@
         <div class="action-buttons" style="margin-top: 0;">
           <button class="btn btn-primary" id="homeConnectWatchBtn" onclick="connectSmartwatch()">Connect Smartwatch</button>
           <button class="btn btn-secondary" id="homeGoogleFitBtn" onclick="connectGoogleFit()">Connect Google Fit</button>
-          <button class="btn btn-secondary" onclick="window.location.href='/heart-risk-predictor'">Open Heart Predictor</button>
-          <button class="btn btn-secondary" onclick="window.location.href='/diabetes-risk-predictor'">Open Diabetes Predictor</button>
-          <button class="btn btn-secondary" onclick="window.location.href='/unified-dashboard'">Open Unified Dashboard</button>
+          <button class="btn btn-secondary" onclick="window.location.href='http://127.0.0.1:5000/dashboard'">Open Unified Health Dashboard</button>
         </div>
 
         <div class="watch-grid">
@@ -846,6 +842,33 @@
           <div class="action-buttons">
             <button class="btn btn-primary" onclick="viewAllAppointments()">View All</button>
             <button class="btn btn-secondary" onclick="scheduleAppointment()">Book New</button>
+          </div>
+        </div>
+      </div>
+      <div class="dashboard-card smartwatch">
+        <div class="card-header">
+          <div class="card-icon"><i class="fas fa-heartbeat"></i></div>
+          <h3 class="card-title">Health Plan & Medication</h3>
+        </div>
+        <div class="card-content">
+          <p style="margin-bottom: 15px; color: rgba(255, 255, 255, 0.9); line-height: 1.6;">
+            Personalized daily health plan with medication tracking, smart reminders, diet suggestions, and weekly wellness goals.
+          </p>
+          <div class="record-item" style="margin-bottom: 10px;">
+            <div class="record-title">📋 Daily Tasks</div>
+            <div class="record-description">Get personalized health tasks based on your risk profile.</div>
+          </div>
+          <div class="record-item" style="margin-bottom: 10px;">
+            <div class="record-title">💊 Medication Tracker</div>
+            <div class="record-description">Track medications with time-based reminders and checklists.</div>
+          </div>
+          <div class="record-item" style="margin-bottom: 10px;">
+            <div class="record-title">🍎 Smart Diet Plan</div>
+            <div class="record-description">Condition-based meal suggestions personalized for you.</div>
+          </div>
+          <div class="action-buttons">
+            <button class="btn btn-primary" onclick="window.location.href='http://127.0.0.1:5000/health-plan-medication'">Open Health Assistant</button>
+            <button class="btn btn-secondary" onclick="viewHealthTips()">Health Tips</button>
           </div>
         </div>
       </div>
@@ -1189,13 +1212,97 @@
       uploadedPhoto = null;
     }
 
+    // Store extracted metrics for auto-fill
+    let extractedMetrics = {};
+
     function handleFileUpload(event) {
       const file = event.target.files[0];
       if (file) {
         uploadedFile = file;
         document.getElementById('fileName').textContent = 'File: ' + file.name;
-        setTimeout(() => { simulateAIAnalysis(file.name); }, 1000);
+        parseReportFile(file);
       }
+    }
+
+    function parseReportFile(file) {
+      const analysisSection = document.getElementById('analysisSection');
+      const analysisContent = document.getElementById('analysisContent');
+      analysisSection.style.display = 'block';
+      analysisContent.innerHTML = '<p><i class="fas fa-spinner fa-spin"></i> Analyzing health report...</p>';
+      
+      console.log('Starting file upload:', file.name);
+      
+      // Create FormData with the file
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      // Determine the correct API URL (works on any port/domain)
+      const apiUrl = window.location.origin + '/api/parse-report';
+      console.log('API URL:', apiUrl);
+      
+      // Call the backend API
+      fetch(apiUrl, {
+        method: 'POST',
+        body: formData
+      })
+      .then(response => {
+        console.log('Response status:', response.status);
+        return response.json();
+      })
+      .then(data => {
+        console.log('Response data:', data);
+        if (data.success && data.metrics) {
+          console.log('Metrics received:', data.metrics);
+          extractedMetrics = data.metrics;
+          displayExtractedMetrics(data.metrics);
+        } else if (data.error) {
+          console.error('API error:', data.error);
+          analysisContent.innerHTML = `<p style="color: #ff6b6b;"><i class="fas fa-exclamation-circle"></i> Error: ${data.error}</p>`;
+        } else {
+          console.error('Unexpected response:', data);
+          analysisContent.innerHTML = '<p style="color: #ff6b6b;">Failed to parse report - unexpected response</p>';
+        }
+      })
+      .catch(error => {
+        console.error('Fetch error:', error);
+        analysisContent.innerHTML = `<p style="color: #ff6b6b;"><i class="fas fa-exclamation-circle"></i> Network error: ${error.message}</p>`;
+      });
+    }
+
+    function displayExtractedMetrics(metrics) {
+      const analysisContent = document.getElementById('analysisContent');
+      let metricsHTML = '<p><strong>✓ Health Report Analyzed Successfully!</strong></p>';
+      metricsHTML += '<p style="margin-top: 10px; font-size: 0.9rem; opacity: 0.9;">Extracted Metrics:</p>';
+      metricsHTML += '<div style="background: rgba(255,255,255,0.08); border-radius: 8px; padding: 12px; margin: 10px 0;">';
+      
+      const metricNames = {
+        'glucose': 'Glucose Level',
+        'hba1c': 'HbA1c',
+        'blood_pressure': 'Blood Pressure',
+        'total_cholesterol': 'Total Cholesterol',
+        'ldl': 'LDL Cholesterol',
+        'hdl': 'HDL Cholesterol',
+        'triglycerides': 'Triglycerides',
+        'bmi': 'BMI',
+        'weight': 'Weight',
+        'height': 'Height'
+      };
+      
+      for (const [key, label] of Object.entries(metricNames)) {
+        if (metrics[key] !== undefined && metrics[key] !== null) {
+          metricsHTML += `<div style="margin: 5px 0;"><span style="color: #4ecdc4;">●</span> ${label}: <strong>${metrics[key]}</strong></div>`;
+        }
+      }
+      metricsHTML += '</div>';
+      metricsHTML += '<p style="margin-top: 12px; font-size: 0.85rem; opacity: 0.8;">Metrics will auto-fill in health risk assessment forms. Save this record to continue.</p>';
+      
+      analysisContent.innerHTML = metricsHTML;
+      
+      // AUTO-SAVE metrics to localStorage immediately (persist even if user closes modal)
+      console.log('Auto-saving metrics to localStorage:', metrics);
+      localStorage.setItem('healthMetrics', JSON.stringify(metrics));
+      localStorage.setItem('metricsTimestamp', new Date().toISOString());
+      console.log('✓ Metrics saved to localStorage');
     }
 
     function handlePhotoUpload(event) {
@@ -1208,27 +1315,6 @@
 
     function updateSeverity(value) {
       document.getElementById('severityValue').textContent = value;
-    }
-
-    function simulateAIAnalysis(fileName) {
-      const analysisSection = document.getElementById('analysisSection');
-      const analysisContent = document.getElementById('analysisContent');
-      analysisSection.style.display = 'block';
-      analysisContent.innerHTML = '<p><i class="fas fa-spinner fa-spin"></i> Analyzing document...</p>';
-      setTimeout(() => {
-        analysisContent.innerHTML = `
-          <p><strong>Document analyzed successfully!</strong></p>
-          <p style="margin-top: 10px;">Please review the findings and add any specific information about:</p>
-          <ul style="margin-left: 20px; margin-top: 10px;">
-            <li>Key test values or observations from the report</li>
-            <li>Doctor's recommendations</li>
-            <li>Precautions to follow</li>
-            <li>Medications prescribed (if any)</li>
-            <li>Follow-up requirements</li>
-          </ul>
-          <p style="margin-top: 10px; font-style: italic; opacity: 0.8;">Note: Fill in the sections below with information from your report.</p>
-        `;
-      }, 2000);
     }
 
     function saveRecord(event) {
@@ -1245,7 +1331,8 @@
         type: type,
         description: findings || 'Health report uploaded and reviewed.',
         precautions: precautions,
-        fileName: uploadedFile ? uploadedFile.name : null
+        fileName: uploadedFile ? uploadedFile.name : null,
+        metrics: extractedMetrics || {}
       };
       medicalRecords.unshift(newRecord);
       const recordsContainer = document.getElementById('recordsContainer');
@@ -1258,8 +1345,36 @@
         </div>
       `;
       recordsContainer.insertAdjacentHTML('afterbegin', recordHTML);
+      
+      // Store metrics in localStorage for auto-fill across pages
+      if (Object.keys(extractedMetrics).length > 0) {
+        localStorage.setItem('healthMetrics', JSON.stringify(extractedMetrics));
+        localStorage.setItem('metricsTimestamp', new Date().toISOString());
+      }
+      
       closeAddRecordModal();
-      alert('Medical record added successfully!');
+      
+      // Show success message with auto-fill options
+      if (Object.keys(extractedMetrics).length > 0) {
+        showMetricsAutoFillOptions();
+      } else {
+        alert('Medical record added successfully!');
+      }
+    }
+
+    function showMetricsAutoFillOptions() {
+      // Create a custom modal for auto-fill options
+      const message = 'Health metrics have been extracted from your report. Would you like to use them to fill out a health risk assessment?';
+      const result = confirm(message + '\n\nClick OK to go to Unified Health Dashboard or Cancel to close.');
+      
+      if (result) {
+        console.log('User agreed to navigate to Unified Dashboard');
+        console.log('Stored metrics:', JSON.parse(localStorage.getItem('healthMetrics') || '{}'));
+        // Redirect to unified dashboard with metrics
+        setTimeout(() => {
+          window.location.href = 'http://127.0.0.1:5000/dashboard';
+        }, 500);
+      }
     }
 
     function saveSymptom(event) {

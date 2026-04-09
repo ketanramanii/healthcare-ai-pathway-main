@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Reminders & Notifications</title>
+    <link rel="stylesheet" href="../../template/css/theme.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .card-icon {
+            font-size: 24px;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 50%;
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        input[type="text"],
+        input[type="time"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .medication-item {
+            background: #f9fafb;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .medication-info {
+            flex: 1;
+        }
+
+        .medication-name {
+            font-weight: 600;
+            font-size: 16px;
+            color: #333;
+        }
+
+        .medication-details {
+            font-size: 13px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .reminder-item {
+            background: #fffbeb;
+            border-left: 4px solid #f59e0b;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+        }
+
+        .reminder-item.medication {
+            border-left-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .reminder-item.activity {
+            border-left-color: #10b981;
+            background: #f0fdf4;
+        }
+
+        .reminder-item.glucose {
+            border-left-color: #f59e0b;
+            background: #fffbeb;
+        }
+
+        .reminder-icon {
+            font-size: 24px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .reminder-icon.medication {
+            background: #dbeafe;
+            color: #3b82f6;
+        }
+
+        .reminder-icon.activity {
+            background: #dcfce7;
+            color: #10b981;
+        }
+
+        .reminder-icon.glucose {
+            background: #fef3c7;
+            color: #f59e0b;
+        }
+
+        .reminder-content {
+            flex: 1;
+        }
+
+        .reminder-message {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .reminder-details {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .notification-badge {
+            display: inline-block;
+            background: #ef4444;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13px;
+            padding: 4px 8px;
+            background: #f0f0f0;
+            border-radius: 20px;
+        }
+
+        .status-indicator.active {
+            background: #dbeafe;
+            color: #3b82f6;
+        }
+
+        .status-indicator.taken {
+            background: #dcfce7;
+            color: #10b981;
+        }
+
+        .status-indicator.pending {
+            background: #fef3c7;
+            color: #f59e0b;
+        }
+
+        @media (max-width: 768px) {
+            .medication-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .notification-permission-banner {
+            background: #dbeafe;
+            border: 1px solid #93c5fd;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .notification-permission-banner.granted {
+            background: #dcfce7;
+            border-color: #86efac;
+        }
+
+        .permission-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .permission-status i {
+            font-size: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="card" style="margin-bottom: 30px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1 style="margin: 0; color: #333; font-size: 28px;">
+                        <i class="fas fa-bell"></i> Health Reminders & Notifications
+                    </h1>
+                    <p style="margin: 5px 0 0 0; color: #666; font-size: 14px;">Manage medications and stay on top of your health goals</p>
+                </div>
+                <button class="btn btn-primary" onclick="location.href='http://127.0.0.1:5501/health/template/health-plan-medication.html'" title="Back to Health Plan">
+                    <i class="fas fa-arrow-left"></i> Back
+                </button>
+            </div>
+        </div>
+
+        <!-- Notification Permission Banner -->
+        <div id="notificationBanner" class="notification-permission-banner">
+            <div class="permission-status">
+                <i class="fas fa-info-circle"></i>
+                <div>
+                    <strong>Browser Notifications:</strong> Enable notifications to receive alerts about medications and health reminders
+                </div>
+            </div>
+            <button class="btn btn-small btn-primary" onclick="requestNotificationPermission()">Enable Notifications</button>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="grid-2">
+            <!-- Add Medication Section -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon" style="background: linear-gradient(45deg, #ec4899, #f43f5e);">
+                        <i class="fas fa-pills"></i>
+                    </div>
+                    <div class="card-title">Add Medication</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="medName">Medication Name</label>
+                    <input type="text" id="medName" placeholder="e.g., Aspirin, Metformin">
+                </div>
+
+                <div class="form-group">
+                    <label for="medDosage">Dosage</label>
+                    <input type="text" id="medDosage" placeholder="e.g., 500mg, 1 tablet">
+                </div>
+
+                <div class="form-group">
+                    <label for="medTime">Scheduled Time</label>
+                    <input type="time" id="medTime" value="09:00">
+                </div>
+
+                <div class="form-group">
+                    <label for="medNotes">Notes (optional)</label>
+                    <textarea id="medNotes" placeholder="e.g., Take with food" style="resize: vertical; min-height: 60px;"></textarea>
+                </div>
+
+                <button class="btn btn-primary" style="width: 100%;" onclick="addMedication()">
+                    <i class="fas fa-plus"></i> Add Medication
+                </button>
+            </div>
+
+            <!-- Current Reminders Section -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon" style="background: linear-gradient(45deg, #f59e0b, #fbbf24);">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="card-title">
+                        Active Reminders
+                        <span id="reminderCount" class="notification-badge" style="margin-left: 10px; display: none;">0</span>
+                    </div>
+                </div>
+
+                <div id="remindersContainer" class="empty-state">
+                    <div class="empty-state-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <p>No active reminders at this time!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Your Medications Section -->
+        <div class="card" style="margin-top: 20px;">
+            <div class="card-header">
+                <div class="card-icon" style="background: linear-gradient(45deg, #8b5cf6, #a855f7);">
+                    <i class="fas fa-list-check"></i>
+                </div>
+                <div class="card-title">Your Medications</div>
+            </div>
+
+            <div id="medicationsContainer" class="empty-state">
+                <div class="empty-state-icon">
+                    <i class="fas fa-inbox"></i>
+                </div>
+                <p>No medications added yet</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let pollInterval;
+        const userId = localStorage.getItem('user_id') || 'default_user';
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('[INFO] Notifications center loaded');
+            checkNotificationPermission();
+            loadMedications();
+            loadReminders();
+            
+            // Poll for reminders every 60 seconds
+            pollInterval = setInterval(loadReminders, 60000);
+            
+            // Also check on visibility change (tab becomes active)
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden) {
+                    loadReminders();
+                }
+            });
+        });
+
+        function checkNotificationPermission() {
+            if (!('Notification' in window)) {
+                console.log('[INFO] Browser does not support notifications');
+                return;
+            }
+
+            const banner = document.getElementById('notificationBanner');
+            
+            if (Notification.permission === 'granted') {
+                banner.style.background = '#dcfce7';
+                banner.style.borderColor = '#86efac';
+                banner.innerHTML = `
+                    <div class="permission-status">
+                        <i class="fas fa-check-circle" style="color: #10b981;"></i>
+                        <div><strong>✓ Notifications Enabled</strong> - You'll receive alerts about your medications and health reminders</div>
+                    </div>
+                `;
+            } else if (Notification.permission === 'denied') {
+                banner.innerHTML = `
+                    <div class="permission-status">
+                        <i class="fas fa-times-circle" style="color: #ef4444;"></i>
+                        <div><strong>Notifications Blocked</strong> - Enable notifications in your browser settings</div>
+                    </div>
+                `;
+            }
+        }
+
+        function requestNotificationPermission() {
+            if (!('Notification' in window)) {
+                alert('Your browser does not support notifications');
+                return;
+            }
+
+            if (Notification.permission === 'granted') {
+                alert('Notifications already enabled!');
+                return;
+            }
+
+            if (Notification.permission !== 'denied') {
+                Notification.requestPermission().then(function(permission) {
+                    if (permission === 'granted') {
+                        checkNotificationPermission();
+                        showNotification('Notifications Enabled', 'You will now receive health alerts!');
+                    }
+                });
+            }
+        }
+
+        async function addMedication() {
+            const name = document.getElementById('medName').value;
+            const dosage = document.getElementById('medDosage').value;
+            const time = document.getElementById('medTime').value;
+            const notes = document.getElementById('medNotes').value;
+
+            if (!name || !dosage || !time) {
+                alert('Please fill in medication name, dosage, and scheduled time');
+                return;
+            }
+
+            try {
+                const response = await fetch('http://127.0.0.1:5000/api/medications/add', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        medication_name: name,
+                        dosage: dosage,
+                        scheduled_time: time,
+                        notes: notes
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Failed to add medication');
+                }
+
+                const result = await response.json();
+
+                if (result.success) {
+                    document.getElementById('medName').value = '';
+                    document.getElementById('medDosage').value = '';
+                    document.getElementById('medTime').value = '09:00';
+                    document.getElementById('medNotes').value = '';
+                    
+                    alert('✓ Medication added successfully!');
+                    loadMedications();
+                    loadReminders();
+                } else {
+                    alert('Failed to add medication: ' + (result.error || 'Unknown error'));
+                }
+            } catch (error) {
+                console.error('[ERROR] Failed to add medication:', error);
+                alert('Error adding medication: ' + error.message);
+            }
+        }
+
+        async function loadMedications() {
+            try {
+                const response = await fetch(`http://127.0.0.1:5000/api/medications/list?user_id=${userId}`);
+                
+                if (!response.ok) throw new Error('Failed to fetch medications');
+                
+                const data = await response.json();
+                const container = document.getElementById('medicationsContainer');
+                
+                if (!data.medications || data.medications.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">
+                                <i class="fas fa-inbox"></i>
+                            </div>
+                            <p>No medications added yet</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = data.medications.map(med => `
+                    <div class="medication-item">
+                        <div class="medication-info">
+                            <div class="medication-name">
+                                <i class="fas fa-capsules" style="color: #667eea;"></i> ${med.medication_name}
+                            </div>
+                            <div class="medication-details">
+                                <strong>Dosage:</strong> ${med.dosage} | <strong>Time:</strong> ${med.scheduled_time}
+                                ${med.notes ? '<br><strong>Notes:</strong> ' + med.notes : ''}
+                            </div>
+                        </div>
+                        <div>
+                            <button class="btn btn-small btn-success" onclick="markMedicationTaken(${med.id})">
+                                <i class="fas fa-check"></i> Mark Taken
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('[ERROR] Failed to load medications:', error);
+            }
+        }
+
+        async function markMedicationTaken(medicationId) {
+            const today = new Date().toISOString().split('T')[0];
+            
+            try {
+                const response = await fetch('http://127.0.0.1:5000/api/medications/mark-taken', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        medication_id: medicationId,
+                        taken_date: today
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Failed to mark medication');
+                }
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    showNotification('Medication Taken', 'Great job! You took your medication on time.');
+                    loadReminders();
+                } else {
+                    alert('Failed to mark medication: ' + (result.error || 'Unknown error'));
+                }
+            } catch (error) {
+                console.error('[ERROR] Failed to mark medication as taken:', error);
+                alert('Error marking medication: ' + error.message);
+            }
+        }
+
+        async function loadReminders() {
+            try {
+                const response = await fetch(`http://127.0.0.1:5000/api/reminders?user_id=${userId}`);
+                
+                if (!response.ok) throw new Error('Failed to fetch reminders');
+                
+                const data = await response.json();
+                const container = document.getElementById('remindersContainer');
+                const badge = document.getElementById('reminderCount');
+
+                if (!data.reminders || data.reminders.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <p>All clear! No active reminders.</p>
+                        </div>
+                    `;
+                    badge.style.display = 'none';
+                    return;
+                }
+
+                badge.textContent = data.reminders.length;
+                badge.style.display = 'inline-block';
+
+                container.innerHTML = data.reminders.map(reminder => {
+                    const typeClass = reminder.type || 'medication';
+                    const icons = {
+                        'medication': 'fas fa-prescription-bottle',
+                        'activity': 'fas fa-heartbeat',
+                        'glucose_check': 'fas fa-droplet'
+                    };
+                    
+                    return `
+                        <div class="reminder-item ${typeClass}">
+                            <div class="reminder-icon ${typeClass}">
+                                <i class="${icons[typeClass] || 'fas fa-star'}"></i>
+                            </div>
+                            <div class="reminder-content">
+                                <div class="reminder-message">${reminder.message}</div>
+                                <div class="reminder-details">${reminder.details || ''}</div>
+                                ${reminder.medication_id ? `<button class="btn btn-small btn-success" style="margin-top: 5px;" onclick="markMedicationTaken(${reminder.medication_id})"><i class="fas fa-check"></i> Mark Done</button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                // Show browser notification if reminders exist and permission is granted
+                if (Notification.permission === 'granted' && data.reminders.length > 0) {
+                    const firstReminder = data.reminders[0];
+                    showNotification('Health Reminder', firstReminder.message);
+                }
+            } catch (error) {
+                console.error('[ERROR] Failed to load reminders:', error);
+            }
+        }
+
+        function showNotification(title, message) {
+            if (Notification.permission === 'granted') {
+                try {
+                    new Notification(title, {
+                        body: message,
+                        icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="%23667eea"/><path d="M50 20v30M35 35l30 30M65 35l-30 30" stroke="white" stroke-width="4" stroke-linecap="round"/></svg>',
+                        badge: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="%23667eea"/></svg>'
+                    });
+                } catch (error) {
+                    console.error('[ERROR] Failed to show notification:', error);
+                }
+            }
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+            }
+        });
+    </script>
+</body>
+</html>

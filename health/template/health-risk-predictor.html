@@ -1,6 +1,5 @@
 <!doctype html>
 <html lang="en">
-<script>window.location.replace('/template/unified-health-dashboard.html');</script>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -33,32 +32,24 @@
   <body>
     <div class="container">
       <div class="topnav">
-        <div class="logo"><i class="fas fa-heartbeat"></i> Health Risk Predictor</div>
+        <div class="logo"><i class="fas fa-heartbeat"></i> Health Dashboard</div>
         <div class="nav-links">
           <a href="home.html"><i class="fas fa-home"></i> Dashboard</a>
-          <a href="diabetes-risk-predictor.html"><i class="fas fa-syringe"></i> Diabetes</a>
-          <a href="heart-risk-predictor.html"><i class="fas fa-heart"></i> Heart</a>
+          <a href="http://127.0.0.1:5000/dashboard" class="active"><i class="fas fa-chart-line"></i> Unified Dashboard</a>
         </div>
       </div>
 
       <div class="hero">
-        <h1>Select a Prediction Model</h1>
-        <p>Health risk tools are now separated for faster input flow and simpler user experience. Choose one model below to start your assessment.</p>
+        <h1>Unified Health Risk Assessment</h1>
+        <p>All prediction models in one unified interface. Upload your health report and get comprehensive risk assessment.</p>
       </div>
 
       <div class="grid">
         <section class="card">
-          <span class="badge badge-diabetes">XGBoost</span>
-          <h2><i class="fas fa-syringe"></i> Diabetes Risk Predictor</h2>
-          <p>Uses Glucose, BMI, Age, and Pregnancies to estimate diabetes risk probability from a focused clinical feature set.</p>
-          <a class="cta cta-diabetes" href="diabetes-risk-predictor.html">Open Diabetes Predictor</a>
-        </section>
-
-        <section class="card">
-          <span class="badge badge-heart">Random Forest + XGBoost</span>
-          <h2><i class="fas fa-heart"></i> Heart Disease Predictor</h2>
-          <p>Uses a tuned ensemble pipeline (Random Forest + XGBoost with voting/stacking) on UCI heart data for robust risk probability.</p>
-          <a class="cta cta-heart" href="heart-risk-predictor.html">Open Heart Predictor</a>
+          <span class="badge badge-diabetes">Diabetes • Heart • Skin</span>
+          <h2><i class="fas fa-chart-line"></i> Comprehensive Risk Predictor</h2>
+          <p>One unified dashboard for all health predictions. Upload your health report and automatically extract metrics for diabetes, heart disease, and skin disease predictions.</p>
+          <a class="cta cta-diabetes" href="http://127.0.0.1:5000/dashboard">Open Unified Dashboard</a>
         </section>
       </div>
     </div>
