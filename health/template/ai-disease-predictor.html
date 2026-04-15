@@ -780,8 +780,26 @@
 <script>
 let bluetoothService = new BluetoothHealthService();
 
+async function fetchGoogleFitSummary() {
+  const token = localStorage.getItem('googleFitAccessToken');
+  if (!token) return null;
+  try {
+    const res = await fetch('http://127.0.0.1:5000/auth/google/fit/summary', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ access_token: token, hours: 24 })
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
 async function useSmartWatchData() {
     try {
+    let summary = await fetchGoogleFitSummary();
+
         // Connect if not connected
         if (!bluetoothService.isConnected()) {
             if (!confirm('Connect to your smartwatch to auto-fill health data?')) {
@@ -791,8 +809,12 @@ async function useSmartWatchData() {
             await new Promise(resolve => setTimeout(resolve, 2000));
         }
         
-        // Get data
+    // Get Bluetooth data (reliable for heart rate)
         const data = bluetoothService.getHealthData();
+    // Refresh Google Fit after connection for SpO2 if available.
+    if (!summary) {
+      summary = await fetchGoogleFitSummary();
+    }
         
         // Auto-fill form fields (adjust selectors to match your form)
         const fields = {
@@ -803,17 +825,19 @@ async function useSmartWatchData() {
         };
         
         if (fields.heartRate && data.heartRate) fields.heartRate.value = data.heartRate;
-        if (fields.bloodOxygen && data.bloodOxygen) fields.bloodOxygen.value = data.bloodOxygen;
+        if (fields.bloodOxygen && summary && summary.spo2 != null) fields.bloodOxygen.value = Number(summary.spo2);
         if (fields.steps && data.steps) fields.steps.value = data.steps;
         if (fields.calories && data.calories) fields.calories.value = Math.round(data.calories);
+
+        const spo2Display = (summary && summary.spo2 != null) ? `${Number(summary.spo2)}% (Google Fit)` : 'Unavailable';
         
-        alert('✅ Form auto-filled with smartwatch data!\n\n' +
-              'Heart Rate: ' + data.heartRate + ' BPM\n' +
-              'Blood Oxygen: ' + data.bloodOxygen + '%\n' +
+        alert('[OK] Form auto-filled with smartwatch data.\n\n' +
+            'Heart Rate: ' + (data.heartRate ?? 'Unavailable') + ' BPM (Bluetooth)\n' +
+            'Blood Oxygen: ' + spo2Display + '\n' +
               'Steps: ' + data.steps);
         
     } catch (error) {
-        alert('❌ Failed to get smartwatch data: ' + error.message);
+        alert('[ERROR] Failed to get smartwatch data: ' + error.message);
     }
 }
 </script>

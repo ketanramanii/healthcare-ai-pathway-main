@@ -14,6 +14,7 @@ class BluetoothHealthService {
         // Characteristics
         this.heartRateCharacteristic = null;
         this.batteryCharacteristic = null;
+        this.heartRatePollTimer = null;
 
         // Services UUIDs
         this.SERVICES = {
@@ -73,11 +74,10 @@ class BluetoothHealthService {
         try {
             // Request device
             this.device = await navigator.bluetooth.requestDevice({
-                filters: [
-                    { services: [this.SERVICES.HEART_RATE] },
-                    { services: [this.SERVICES.FITNESS_MACHINE] }
-                ],
+                acceptAllDevices: true,
                 optionalServices: [
+                    this.SERVICES.HEART_RATE,
+                    this.SERVICES.FITNESS_MACHINE,
                     this.SERVICES.BATTERY,
                     this.SERVICES.DEVICE_INFO,
                     this.SERVICES.BLOOD_PRESSURE,
@@ -97,6 +97,9 @@ class BluetoothHealthService {
 
             // Initialize services
             await this.initializeServices();
+
+            // Push an initial data snapshot right after connection.
+            this.emitDataUpdate();
 
             if (this.onConnectionChange) {
                 this.onConnectionChange(true, this.device.name);
@@ -129,6 +132,12 @@ class BluetoothHealthService {
 
         // Get battery level
         await this.getBatteryLevel();
+
+        // Attempt an immediate read for devices that do not push notifications right away.
+        await this.readHeartRateSafe();
+
+        // Keep a lightweight poll running as fallback for devices with sparse notifications.
+        this.startHeartRatePolling();
     }
 
     /**
@@ -201,7 +210,9 @@ class BluetoothHealthService {
      */
     handleHeartRateChanged(event) {
         const value = event.target.value;
-        const heartRate = value.getUint8(1);
+        const flags = value.getUint8(0);
+        const isHeartRate16Bit = (flags & 0x01) === 0x01;
+        const heartRate = isHeartRate16Bit ? value.getUint16(1, true) : value.getUint8(1);
 
         this.healthData.heartRate = heartRate;
         this.healthData.lastUpdate = new Date();
@@ -210,6 +221,10 @@ class BluetoothHealthService {
         this.updateRelatedMetrics(heartRate);
 
         // Trigger callback
+        this.emitDataUpdate();
+    }
+
+    emitDataUpdate() {
         if (this.onDataUpdate) {
             this.onDataUpdate(this.healthData);
         }
@@ -267,13 +282,50 @@ class BluetoothHealthService {
 
         try {
             const value = await this.heartRateCharacteristic.readValue();
-            const heartRate = value.getUint8(1);
+            const flags = value.getUint8(0);
+            const isHeartRate16Bit = (flags & 0x01) === 0x01;
+            const heartRate = isHeartRate16Bit ? value.getUint16(1, true) : value.getUint8(1);
+
+            this.healthData.heartRate = heartRate;
+            this.healthData.lastUpdate = new Date();
+            this.updateRelatedMetrics(heartRate);
+            this.emitDataUpdate();
+
             return heartRate;
         } catch (error) {
             if (this.onError) {
                 this.onError('Failed to read heart rate: ' + error.message);
             }
             throw error;
+        }
+    }
+
+    async readHeartRateSafe() {
+        try {
+            await this.readHeartRate();
+            return true;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    startHeartRatePolling(intervalMs = 5000) {
+        this.stopHeartRatePolling();
+        this.heartRatePollTimer = setInterval(async () => {
+            if (!this.isConnected()) {
+                this.stopHeartRatePolling();
+                return;
+            }
+            await this.readHeartRateSafe();
+            await this.getBatteryLevel();
+            this.emitDataUpdate();
+        }, intervalMs);
+    }
+
+    stopHeartRatePolling() {
+        if (this.heartRatePollTimer) {
+            clearInterval(this.heartRatePollTimer);
+            this.heartRatePollTimer = null;
         }
     }
 
@@ -303,6 +355,7 @@ class BluetoothHealthService {
         this.server = null;
         this.heartRateCharacteristic = null;
         this.batteryCharacteristic = null;
+        this.stopHeartRatePolling();
 
         if (this.onConnectionChange) {
             this.onConnectionChange(false);

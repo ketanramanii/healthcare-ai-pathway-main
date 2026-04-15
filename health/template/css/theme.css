@@ -1,52 +1,275 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Sora:wght@500;600;700&display=swap');
+
 :root {
-  --color-low: #4ecdc4;
-  --color-low-dark: #1fa58f;
+  --sea-900: #0a4748;
+  --sea-700: #157879;
+  --sea-500: #25a4a5;
+  --sea-300: #8fe3dc;
+  --mint-100: #ecf9f6;
+  --paper: #ffffff;
+  --ink: #13363a;
+  --ink-soft: #45656a;
+  --stroke: #cde9e4;
+  --cta: #34b9a9;
+  --cta-dark: #198d7f;
+  --danger: #e16f70;
+
+  --color-low: #25a4a5;
+  --color-low-dark: #157879;
   --color-medium: #f6c85f;
-  --color-medium-dark: #f1b84a;
-  --color-high: #ff6b6b;
-  --color-high-dark: #ff4b4b;
-  --primary-start: #ff6b6b;
-  --primary-end: #4ecdc4;
-  --bg-gradient-start: #667eea;
-  --bg-gradient-end: #764ba2;
-  --advice-text: rgba(255,255,255,0.95);
+  --color-medium-dark: #e2ad36;
+  --color-high: #e16f70;
+  --color-high-dark: #cf4e50;
+  --primary-start: #34b9a9;
+  --primary-end: #25a4a5;
+  --bg-gradient-start: #d6f3ef;
+  --bg-gradient-end: #a9e1da;
+  --advice-text: #204a4f;
 }
 
-/* common utilities used across pages */
-.body-gradient {
-  background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #7ecdc3 #d9f2ed;
 }
 
-.ai-badge {
-  background: linear-gradient(45deg, var(--primary-start), var(--primary-end));
+body {
+  font-family: 'Nunito', sans-serif !important;
+  color: var(--ink) !important;
+  background:
+    radial-gradient(circle at 85% 12%, rgba(62, 185, 172, 0.18), transparent 30%),
+    radial-gradient(circle at 8% 20%, rgba(148, 225, 214, 0.33), transparent 34%),
+    linear-gradient(180deg, #eefaf7 0%, #dcf4ef 55%, #d0efe8 100%) !important;
 }
 
-.btn-primary {
-  background: linear-gradient(45deg, var(--primary-start), var(--primary-end));
-  color: white;
-  border: none;
-  padding: 10px 16px;
+.topnav {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid var(--stroke) !important;
+  box-shadow: 0 12px 30px rgba(23, 122, 110, 0.12) !important;
+  backdrop-filter: blur(10px);
+}
+
+.topnav a,
+.topnav .nav-links a {
+  color: var(--ink) !important;
   border-radius: 8px;
+  font-weight: 700 !important;
 }
 
-.top-summary { margin-bottom:12px; padding:12px; background: rgba(255,255,255,0.03); border-radius:10px; border-left:4px solid transparent; }
+.topnav a:hover,
+.topnav .nav-links a:hover,
+.topnav .nav-links a.active {
+  color: var(--sea-900) !important;
+  background: rgba(52, 185, 169, 0.16) !important;
+}
+
+.logo,
+.topnav .logo {
+  color: var(--sea-700) !important;
+  font-family: 'Sora', sans-serif !important;
+  letter-spacing: 0.2px;
+}
+
+.hero h1,
+.hero h2,
+.dashboard-title,
+.page-title,
+.header h1,
+.auth-title,
+.card h2,
+.card h3,
+.dashboard-card h3 {
+  color: var(--sea-900) !important;
+  font-family: 'Sora', sans-serif !important;
+}
+
+.hero p,
+.header p,
+.dashboard-subtitle,
+.page-subtitle,
+.small-note,
+.card p,
+.card-content,
+.record-description,
+.metric-label {
+  color: var(--ink-soft) !important;
+}
+
+.card,
+.dashboard-card,
+.content-card,
+.auth-container,
+.smartwatch-section,
+.record-item,
+.symptom-item,
+.test-item,
+.monitor-panel,
+.live-tile,
+.info-box,
+.results-card,
+.selected-symptoms,
+.prediction-result,
+.history-item,
+.modal-content,
+.upload-area,
+.doctor-card,
+.specialization-card,
+.form-panel,
+.panel,
+.result-card {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid var(--stroke) !important;
+  color: var(--ink) !important;
+  box-shadow: 0 12px 26px rgba(21, 120, 121, 0.12) !important;
+}
+
+.card:hover,
+.dashboard-card:hover,
+.record-item:hover,
+.symptom-item:hover,
+.test-item:hover,
+.doctor-card:hover,
+.specialization-card:hover {
+  box-shadow: 0 16px 30px rgba(21, 120, 121, 0.16) !important;
+}
+
+.card-icon,
+.watch-icon,
+.user-avatar,
+.admin-avatar,
+.upload-icon,
+.specialization-icon {
+  background: linear-gradient(145deg, #63d3c7, #2ba79f) !important;
+  color: #ffffff !important;
+}
+
+.btn,
+.btn-primary,
+.predict-btn,
+.predict-cta,
+.cta,
+.cta-diabetes,
+.cta-heart,
+.auth-button,
+.glow-button,
+.watch-btn {
+  background: linear-gradient(135deg, var(--cta), var(--cta-dark)) !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 10px 20px rgba(24, 141, 127, 0.24);
+}
+
+.btn-secondary {
+  background: rgba(22, 126, 118, 0.14) !important;
+  color: var(--sea-900) !important;
+  border: 1px solid rgba(22, 126, 118, 0.24) !important;
+}
+
+input,
+select,
+textarea,
+.form-input,
+.input-field {
+  background: #f8fffd !important;
+  color: #1e474d !important;
+  border: 1px solid #bfe2db !important;
+}
+
+input::placeholder,
+textarea::placeholder,
+.form-input::placeholder {
+  color: #6a8f95 !important;
+}
+
+.form-label,
+label,
+.field-name,
+label.field {
+  color: #225157 !important;
+  font-weight: 700 !important;
+}
+
+.badge,
+.header-badge,
+.ai-badge,
+.status-pill,
+.severity-indicator,
+.test-status,
+.confidence,
+.selected-tag {
+  background: rgba(52, 185, 169, 0.16) !important;
+  color: var(--sea-900) !important;
+  border: 1px solid rgba(52, 185, 169, 0.34) !important;
+}
+
+.confidence.low { background: linear-gradient(45deg, var(--color-low), var(--color-low-dark)) !important; color: #fff !important; }
+.confidence.medium { background: linear-gradient(45deg, var(--color-medium), var(--color-medium-dark)) !important; color: #fff !important; }
+.confidence.high { background: linear-gradient(45deg, var(--color-high), var(--color-high-dark)) !important; color: #fff !important; }
+
+.status-normal,
+.severity-low {
+  background: #2fa78e !important;
+  color: #fff !important;
+}
+
+.status-pending,
+.severity-medium {
+  background: #e3ab32 !important;
+  color: #fff !important;
+}
+
+.status-abnormal,
+.severity-high,
+.alert-banner,
+.error-message,
+.disclaimer {
+  background: rgba(225, 111, 112, 0.15) !important;
+  color: #8f3334 !important;
+  border-color: rgba(225, 111, 112, 0.35) !important;
+}
+
+.medical-records .card-icon,
+.symptoms .card-icon,
+.test-results .card-icon,
+.appointments .card-icon {
+  background: linear-gradient(145deg, #63d3c7, #2ba79f) !important;
+}
+
+.top-summary {
+  margin-bottom: 12px;
+  padding: 12px;
+  background: rgba(37, 164, 165, 0.08);
+  border-radius: 10px;
+  border-left: 4px solid transparent;
+}
+
 .top-summary.low { border-left-color: var(--color-low); }
 .top-summary.medium { border-left-color: var(--color-medium); }
 .top-summary.high { border-left-color: var(--color-high); }
 
-.confidence { padding:5px 12px; border-radius:20px; color: white; font-weight:600 }
-.confidence.low { background: linear-gradient(45deg, var(--color-low), var(--color-low-dark)); }
-.confidence.medium { background: linear-gradient(45deg, var(--color-medium), var(--color-medium-dark)); }
-.confidence.high { background: linear-gradient(45deg, var(--color-high), var(--color-high-dark)); }
+.advice {
+  margin-top: 8px;
+  color: var(--advice-text);
+}
 
-.advice { margin-top:8px; color: var(--advice-text); }
+.range-hint {
+  color: var(--color-high-dark);
+  font-weight: 700;
+}
 
-/* Page variant when used on the gradient background (text/contrast tweaks) */
-.page-on-gradient { color: #ffffff; }
-.page-on-gradient .card { background: rgba(255,255,255,0.06); color: #ffffff; border: 1px solid rgba(255,255,255,0.12); }
-.page-on-gradient .card h2, .page-on-gradient .header h1, .page-on-gradient .header p { color: #ffffff; }
-.page-on-gradient .selected-symptoms, .page-on-gradient .results-card { background: rgba(255,255,255,0.04); }
-.page-on-gradient .selected-tag { background: rgba(78,205,196,0.18); border: 1px solid rgba(78,205,196,0.35); }
-.page-on-gradient .predict-btn { background: linear-gradient(45deg, var(--primary-start), var(--primary-end)); color: #fff; }
-/* range hint style used by health-risk-predictor to highlight min/max in red */
-.range-hint { color: var(--color-high-dark); font-weight: 700; }
+.auth-switch,
+.auth-subtitle,
+.small-muted {
+  color: #4f7379 !important;
+}
+
+@media (max-width: 900px) {
+  body {
+    background:
+      radial-gradient(circle at 90% 8%, rgba(62, 185, 172, 0.14), transparent 25%),
+      linear-gradient(180deg, #eefaf7 0%, #dcf4ef 100%) !important;
+  }
+
+  .topnav {
+    border-radius: 0 !important;
+  }
+}

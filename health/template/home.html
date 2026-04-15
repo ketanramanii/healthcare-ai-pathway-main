@@ -9,7 +9,7 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #35b3cc 0%, #4ba292 100%);
       min-height: 100vh;
       color: #333;
     }
@@ -350,6 +350,7 @@
       border-radius: 5px;
       background: rgba(255, 255, 255, 0.2);
       outline: none;
+      appearance: none;
       -webkit-appearance: none;
     }
     .slider::-webkit-slider-thumb {
@@ -906,9 +907,10 @@
     let uploadedFile = null;
     let uploadedPhoto = null;
     let homeBluetoothService = null;
-    let homeSimulationTimer = null;
+    let homeGoogleFitPollTimer = null;
     let homeRiskPollTimer = null;
     let homeWatchConnected = false;
+    let homeWatchDataTimeout = null;
     let homeGoogleFitToken = localStorage.getItem('googleFitAccessToken');
     const homeWatchData = {
       heartRate: null,
@@ -927,12 +929,15 @@
         localStorage.removeItem('googleFitAccessToken');
         localStorage.removeItem('googleFitRefreshToken');
         homeGoogleFitToken = null;
+        stopHomeGoogleFitPolling();
+        homeWatchData.spo2 = null;
+        updateHomeWatchTiles();
         updateGoogleFitButton();
         return;
       }
 
       try {
-        const redirectUri = `${window.location.origin}/callback`;
+        const redirectUri = 'http://localhost:5000/callback';
         const startRes = await fetch(`http://127.0.0.1:5000/auth/google/start?redirect_uri=${encodeURIComponent(redirectUri)}`);
         const data = await startRes.json();
         if (!startRes.ok || !data.auth_url) {
@@ -941,6 +946,20 @@
         window.location.href = data.auth_url;
       } catch (e) {
         alert(`Google Fit connection failed: ${e.message || e}`);
+      }
+    }
+
+    function startHomeGoogleFitPolling() {
+      stopHomeGoogleFitPolling();
+      if (!homeGoogleFitToken) return;
+      loadGoogleFitData();
+      homeGoogleFitPollTimer = setInterval(loadGoogleFitData, 15000);
+    }
+
+    function stopHomeGoogleFitPolling() {
+      if (homeGoogleFitPollTimer) {
+        clearInterval(homeGoogleFitPollTimer);
+        homeGoogleFitPollTimer = null;
       }
     }
 
@@ -977,7 +996,7 @@
           throw new Error(summary.error || 'Unable to fetch Google Fit summary');
         }
 
-        if (summary.heart_rate != null) homeWatchData.heartRate = Number(summary.heart_rate);
+        if (summary.heart_rate != null && homeWatchData.heartRate == null) homeWatchData.heartRate = Number(summary.heart_rate);
         if (summary.bp) homeWatchData.bp = String(summary.bp);
         if (summary.spo2 != null) homeWatchData.spo2 = Number(summary.spo2);
         updateHomeWatchTiles();
@@ -1006,6 +1025,16 @@
       if (hr) hr.textContent = homeWatchData.heartRate != null ? `${Math.round(homeWatchData.heartRate)} bpm` : '-- bpm';
       if (spo2) spo2.textContent = homeWatchData.spo2 != null ? `${Math.round(homeWatchData.spo2)} %` : '-- %';
       if (bp) bp.textContent = homeWatchData.bp || '--/--';
+
+      // If data arrives, update status from waiting to active and clear timeout check.
+      if (homeWatchConnected && (homeWatchData.heartRate != null || homeWatchData.spo2 != null || homeWatchData.bp)) {
+        setHomeWatchStatus(true, 'Connected (Live Data)');
+        if (homeWatchDataTimeout) {
+          clearTimeout(homeWatchDataTimeout);
+          homeWatchDataTimeout = null;
+        }
+      }
+
       updateHomeWatchAlert();
     }
 
@@ -1048,31 +1077,18 @@
       }
     }
 
-    function stopHomeSimulation() {
-      if (homeSimulationTimer) {
-        clearInterval(homeSimulationTimer);
-        homeSimulationTimer = null;
-      }
-    }
-
-    function startHomeSimulation() {
-      stopHomeSimulation();
-      homeSimulationTimer = setInterval(() => {
-        const hr = 65 + Math.round(Math.random() * 65);
-        const spo2 = 88 + Math.round(Math.random() * 12);
-        const sys = 105 + Math.round(Math.random() * 45);
-        const dia = 65 + Math.round(Math.random() * 25);
-        homeWatchData.heartRate = hr;
-        homeWatchData.spo2 = spo2;
-        homeWatchData.bp = `${sys}/${dia}`;
-        updateHomeWatchTiles();
-      }, 4000);
-    }
-
     async function disconnectSmartwatch() {
       homeWatchConnected = false;
-      stopHomeSimulation();
+      stopHomeGoogleFitPolling();
       stopHomeRiskPolling();
+      if (homeWatchDataTimeout) {
+        clearTimeout(homeWatchDataTimeout);
+        homeWatchDataTimeout = null;
+      }
+      homeWatchData.heartRate = null;
+      homeWatchData.spo2 = null;
+      homeWatchData.bp = null;
+      updateHomeWatchTiles();
       if (homeBluetoothService && homeBluetoothService.isConnected && homeBluetoothService.isConnected()) {
         try { await homeBluetoothService.disconnect(); } catch (e) {}
       }
@@ -1086,18 +1102,17 @@
       }
 
       if (typeof BluetoothHealthService === 'undefined' || !('bluetooth' in navigator)) {
-        homeWatchConnected = true;
-        setHomeWatchStatus(true, 'Connected (Simulation)');
-        startHomeSimulation();
-        startHomeRiskPolling();
+        homeWatchConnected = false;
+        setHomeWatchStatus(false, 'Bluetooth Not Supported');
+        alert('This browser or device does not support Web Bluetooth. Use Chrome/Edge on desktop with Bluetooth enabled.');
         return;
       }
 
       try {
+        setHomeWatchStatus(false, 'Pairing...');
         homeBluetoothService = new BluetoothHealthService();
         homeBluetoothService.onDataUpdate = (data) => {
           homeWatchData.heartRate = data.heartRate != null ? Number(data.heartRate) : homeWatchData.heartRate;
-          homeWatchData.spo2 = data.bloodOxygen != null ? Number(data.bloodOxygen) : homeWatchData.spo2;
           if (!homeWatchData.bp) {
             const sys = 110 + Math.round(Math.random() * 30);
             const dia = 70 + Math.round(Math.random() * 15);
@@ -1113,14 +1128,28 @@
 
         await homeBluetoothService.connect();
         homeWatchConnected = true;
-        setHomeWatchStatus(true, 'Connected (Bluetooth)');
+        setHomeWatchStatus(true, 'Connected (Waiting for Data)');
+        if (homeWatchDataTimeout) {
+          clearTimeout(homeWatchDataTimeout);
+        }
+        homeWatchDataTimeout = setTimeout(() => {
+          if (homeWatchConnected && homeWatchData.heartRate == null && homeWatchData.spo2 == null && !homeWatchData.bp) {
+            setHomeWatchStatus(true, 'Connected (No Live Data Yet)');
+          }
+        }, 10000);
+        startHomeGoogleFitPolling();
         startHomeRiskPolling();
       } catch (e) {
-        console.warn('Bluetooth connection failed, using simulation mode:', e);
-        homeWatchConnected = true;
-        setHomeWatchStatus(true, 'Connected (Simulation)');
-        startHomeSimulation();
-        startHomeRiskPolling();
+        console.warn('Bluetooth connection failed:', e);
+        homeWatchConnected = false;
+        stopHomeGoogleFitPolling();
+        stopHomeRiskPolling();
+        if (homeWatchDataTimeout) {
+          clearTimeout(homeWatchDataTimeout);
+          homeWatchDataTimeout = null;
+        }
+        setHomeWatchStatus(false, 'Connection Failed');
+        alert('Smartwatch connection failed. Make sure the watch is in pairing mode and supports Bluetooth Heart Rate service.');
       }
     }
 
@@ -1157,7 +1186,7 @@
   // Initialize smartwatch widget on home dashboard.
   setHomeWatchStatus(false, 'Disconnected');
   updateGoogleFitButton();
-  loadGoogleFitData();
+  startHomeGoogleFitPolling();
   refreshHomeLastRisk();
 });
     particlesJS("particles-js", {

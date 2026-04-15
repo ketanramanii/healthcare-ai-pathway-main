@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="css/theme.css" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
@@ -530,6 +531,7 @@
         font-size: 3rem;
         margin-bottom: 20px;
         background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+        background-clip: text;
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
       }
@@ -776,6 +778,7 @@
 
         <!-- Watch Controls -->
         <div class="watch-controls">
+          <button class="control-btn" id="bleBtn" onclick="connectSmartwatch()"><i class="fas fa-bluetooth"></i> Connect Watch</button>
           <button class="control-btn active" onclick="toggleTracking()" id="trackingBtn">● Tracking</button>
           <button class="control-btn" onclick="syncData()"><i class="fas fa-sync"></i> Sync</button>
           <button class="control-btn" onclick="setReminder()"><i class="fas fa-bell"></i> Reminder</button>
@@ -1350,18 +1353,17 @@ const bluetoothService = new BluetoothHealthService();
 
 // Update UI when new data arrives
 bluetoothService.onDataUpdate = (data) => {
-    console.log('📊 New health data received:', data);
-    
-    // Update your elements (change IDs to match your HTML)
-    if (document.getElementById('heartRate')) {
-        document.getElementById('heartRate').textContent = data.heartRate || '--';
-    }
-    if (document.getElementById('steps')) {
-        document.getElementById('steps').textContent = data.steps || '--';
-    }
-    if (document.getElementById('calories')) {
-        document.getElementById('calories').textContent = Math.round(data.calories) || '--';
-    }
+    stopRealTimeUpdates();
+isUsingRealDevice = true;
+const hrEl = document.getElementById('heartRate');
+const stepsEl = document.getElementById('steps');
+const calEl = document.getElementById('calories');
+if (data.heartRate) hrEl.textContent = data.heartRate;
+if (data.steps) stepsEl.textContent = data.steps.toLocaleString();
+if (data.calories) calEl.textContent = Math.round(data.calories);
+if (data.bloodOxygen) updateHealthAlert('normal', 'SpO₂: '+data.bloodOxygen+'%', 'fas fa-lungs');
+bluetoothService.saveToLocalStorage('watchHealthData');
+logToBackend(data);
 };
 
 // Handle connection status changes
@@ -1392,8 +1394,12 @@ bluetoothService.onError = (error) => {
 // Function to connect smartwatch
 async function connectSmartwatch() {
     try {
-        const result = await bluetoothService.connect();
-        alert('✅ Successfully connected to ' + result.deviceName + '!');
+        const btn = document.getElementById('bleBtn');
+btn.textContent = '⌚ Connecting...';
+const result = await bluetoothService.connect();
+btn.textContent = '● ' + result.deviceName;
+btn.classList.add('active');
+document.getElementById('watchStatus').textContent = '● Real Device';
     } catch (error) {
         alert('❌ Connection failed: ' + error.message + '\n\nTips:\n• Use Chrome/Edge browser\n• Enable Bluetooth\n• Move watch closer');
     }
@@ -1406,6 +1412,15 @@ window.addEventListener('load', () => {
     //     connectSmartwatch();
     // }
 });
+async function logToBackend(data) {
+  try {
+    await fetch('http://127.0.0.1:5000/api/health-log', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...data, user_name: 'Watch User' })
+    });
+  } catch(e) { console.warn('Log failed:', e); }
+}
 </script>
 <!-- ========== BLUETOOTH INTEGRATION END ========== -->
   </body>
