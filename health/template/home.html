@@ -4,18 +4,33 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <title>AI Healthcare - Dashboard</title>
   <style>
+    :root {
+      --aws-navy-900: #0f1b2d;
+      --aws-navy-800: #1b2b43;
+      --aws-navy-700: #2a3f5f;
+      --aws-ink: #f2f5f9;
+      --aws-muted: #b7c2d0;
+      --aws-orange: #ff9900;
+      --aws-orange-deep: #ec7211;
+      --aws-surface: #f5f7fa;
+      --aws-border: rgba(255, 255, 255, 0.16);
+    }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: linear-gradient(135deg, #35b3cc 0%, #4ba292 100%);
+      font-family: 'Amazon Ember', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(255, 153, 0, 0.12), transparent 30%),
+        radial-gradient(circle at 90% 0%, rgba(43, 66, 99, 0.18), transparent 34%),
+        linear-gradient(180deg, #eef2f7 0%, var(--aws-surface) 100%);
       min-height: 100vh;
-      color: #333;
+      color: #1a1f28;
     }
     .topnav {
-      background: rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(10px);
+      background: linear-gradient(90deg, var(--aws-navy-900), #13253d);
+      backdrop-filter: blur(8px);
       padding: 0;
       display: flex;
       align-items: center;
@@ -24,22 +39,24 @@
       width: 100%;
       top: 0;
       z-index: 1000;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 8px 20px rgba(9, 18, 31, 0.35);
     }
     .topnav a {
-      color: white;
+      color: #dbe4ef;
       text-decoration: none;
       padding: 20px;
       transition: all 0.3s ease;
-      font-weight: 500;
+      font-weight: 600;
     }
     .topnav a:hover {
-      background: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 153, 0, 0.16);
+      color: #ffffff;
       transform: translateY(-2px);
     }
     .logo {
       font-size: 2rem;
-      color: #4ecdc4 !important;
+      color: var(--aws-orange) !important;
       margin-right: auto;
       padding: 20px 30px;
     }
@@ -48,15 +65,16 @@
       align-items: center;
       gap: 15px;
       padding: 10px 20px;
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.08);
       border-radius: 25px;
       margin-right: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
     }
     .user-avatar {
       width: 40px;
       height: 40px;
       border-radius: 50%;
-      background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+      background: linear-gradient(135deg, var(--aws-orange), var(--aws-orange-deep));
       display: flex;
       align-items: center;
       justify-content: center;
@@ -66,6 +84,7 @@
     .main-content {
       margin-top: 80px;
       padding: 40px;
+      padding-bottom: 90px;
       max-width: 1400px;
       margin-left: auto;
       margin-right: auto;
@@ -73,11 +92,11 @@
     .dashboard-header { text-align: center; margin-bottom: 50px; }
     .dashboard-title {
       font-size: 3rem;
-      color: white;
-      text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+      color: #15263f;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.5);
       margin-bottom: 10px;
     }
-    .dashboard-subtitle { font-size: 1.2rem; color: rgba(255, 255, 255, 0.8); }
+    .dashboard-subtitle { font-size: 1.2rem; color: #4c607b; }
     .dashboard-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -85,17 +104,17 @@
       margin-bottom: 40px;
     }
     .dashboard-card {
-      background: rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(10px);
+      background: linear-gradient(165deg, var(--aws-navy-800), #203654);
+      backdrop-filter: blur(8px);
       border-radius: 20px;
       padding: 30px;
-      box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 12px 28px rgba(18, 30, 48, 0.35);
+      border: 1px solid var(--aws-border);
       transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
     .dashboard-card:hover {
       transform: translateY(-5px);
-      box-shadow: 0 15px 40px rgba(31, 38, 135, 0.5);
+      box-shadow: 0 18px 36px rgba(9, 18, 31, 0.45);
     }
     .card-header { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
     .card-icon {
@@ -108,25 +127,25 @@
       font-size: 1.5rem;
       color: white;
     }
-    .medical-records .card-icon { background: linear-gradient(45deg, #ff6b6b, #ff8e53); }
-    .symptoms .card-icon { background: linear-gradient(45deg, #4ecdc4, #45b7d1); }
-    .test-results .card-icon { background: linear-gradient(45deg, #96ceb4, #feca57); }
-    .appointments .card-icon { background: linear-gradient(45deg, #a8edea, #fed6e3); }
-    .smartwatch .card-icon { background: linear-gradient(45deg, #4ecdc4, #feca57); }
-    .card-title { font-size: 1.5rem; color: white; font-weight: 600; }
-    .card-content { color: rgba(255, 255, 255, 0.9); line-height: 1.6; }
+    .medical-records .card-icon { background: linear-gradient(45deg, #3b5678, #2d4866); }
+    .symptoms .card-icon { background: linear-gradient(45deg, #325173, #274460); }
+    .test-results .card-icon { background: linear-gradient(45deg, #5d4c2a, #8d5f18); }
+    .appointments .card-icon { background: linear-gradient(45deg, #3d5675, #2f4866); }
+    .smartwatch .card-icon { background: linear-gradient(45deg, #4b617d, #304a69); }
+    .card-title { font-size: 1.5rem; color: #f7fbff; font-weight: 600; }
+    .card-content { color: #d5deea; line-height: 1.6; }
     .record-item {
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.08);
       border-radius: 10px;
       padding: 15px;
       margin-bottom: 15px;
-      border-left: 4px solid #ff6b6b;
+      border-left: 4px solid var(--aws-orange);
       transition: all 0.3s ease;
     }
     .record-item:hover { background: rgba(255, 255, 255, 0.2); transform: translateX(5px); }
-    .record-date { font-size: 0.9rem; color: #4ecdc4; font-weight: 600; margin-bottom: 5px; }
-    .record-title { color: white; font-weight: 600; margin-bottom: 5px; }
-    .record-description { color: rgba(255, 255, 255, 0.8); font-size: 0.9rem; }
+    .record-date { font-size: 0.9rem; color: #ffb74a; font-weight: 600; margin-bottom: 5px; }
+    .record-title { color: #f4f8ff; font-weight: 600; margin-bottom: 5px; }
+    .record-description { color: #cbd6e4; font-size: 0.9rem; }
     .symptom-item {
       display: flex;
       justify-content: space-between;
@@ -138,7 +157,7 @@
       transition: all 0.3s ease;
     }
     .symptom-item:hover { background: rgba(255, 255, 255, 0.2); }
-    .symptom-name { color: white; font-weight: 500; }
+    .symptom-name { color: #f5f8fd; font-weight: 500; }
     .severity-indicator {
       padding: 4px 12px;
       border-radius: 15px;
@@ -182,11 +201,11 @@
       display: inline-block;
       text-align: center;
     }
-    .btn-primary { background: linear-gradient(45deg, #ff6b6b, #4ecdc4); color: white; }
+    .btn-primary { background: linear-gradient(135deg, var(--aws-orange), var(--aws-orange-deep)); color: #111; }
     .btn-secondary {
-      background: rgba(255, 255, 255, 0.2);
-      color: white;
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.08);
+      color: #eef3fb;
+      border: 1px solid rgba(255, 255, 255, 0.26);
     }
     .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
     .modal {
@@ -201,7 +220,7 @@
       overflow-y: auto;
     }
     .modal-content {
-      background: linear-gradient(135deg, rgba(102, 126, 234, 0.95) 0%, rgba(118, 75, 162, 0.95) 100%);
+      background: linear-gradient(145deg, #1a2d47 0%, #111f35 100%);
       margin: 5% auto;
       padding: 40px;
       border-radius: 20px;
@@ -217,7 +236,7 @@
       cursor: pointer;
       line-height: 20px;
     }
-    .close:hover { color: #ff6b6b; }
+    .close:hover { color: var(--aws-orange); }
     .form-group { margin-bottom: 25px; }
     .form-group label {
       display: block;
@@ -231,10 +250,10 @@
     .form-group select {
       width: 100%;
       padding: 12px;
-      border: 2px solid rgba(255, 255, 255, 0.3);
+      border: 2px solid rgba(255, 255, 255, 0.22);
       border-radius: 10px;
-      background: rgba(255, 255, 255, 0.1);
-      color: white;
+      background: rgba(255, 255, 255, 0.08);
+      color: #eef3fb;
       font-size: 1rem;
       transition: all 0.3s ease;
     }
@@ -244,12 +263,12 @@
     .form-group textarea:focus,
     .form-group select:focus {
       outline: none;
-      border-color: #4ecdc4;
-      background: rgba(255, 255, 255, 0.15);
+      border-color: var(--aws-orange);
+      background: rgba(255, 255, 255, 0.12);
     }
     .form-group textarea { min-height: 100px; resize: vertical; }
     .form-group select { cursor: pointer; }
-    .form-group select option { background: #764ba2; color: white; }
+    .form-group select option { background: #102035; color: #eef3fb; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     .upload-area {
       border: 3px dashed rgba(255, 255, 255, 0.4);
@@ -260,10 +279,10 @@
       cursor: pointer;
       transition: all 0.3s ease;
     }
-    .upload-area:hover { border-color: #4ecdc4; background: rgba(255, 255, 255, 0.1); }
-    .upload-area i { font-size: 3rem; color: #4ecdc4; margin-bottom: 15px; }
+    .upload-area:hover { border-color: var(--aws-orange); background: rgba(255, 255, 255, 0.1); }
+    .upload-area i { font-size: 3rem; color: var(--aws-orange); margin-bottom: 15px; }
     .upload-area p { color: white; font-size: 1.1rem; margin: 10px 0; }
-    .file-name { color: #4ecdc4; font-weight: 600; margin-top: 15px; }
+    .file-name { color: #ffbe5c; font-weight: 600; margin-top: 15px; }
     .analysis-section {
       background: rgba(255, 255, 255, 0.1);
       border-radius: 15px;
@@ -287,61 +306,67 @@
       margin-top: 40px;
     }
     .quick-action {
-      background: rgba(255, 255, 255, 0.1);
+      background: linear-gradient(160deg, #1d3350, #213a5a);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 15px;
       padding: 20px;
       text-align: center;
       transition: all 0.3s ease;
       cursor: pointer;
     }
-    .quick-action:hover { background: rgba(255, 255, 255, 0.2); transform: translateY(-3px); }
-    .quick-action i { font-size: 2rem; margin-bottom: 15px; color: #4ecdc4; }
-    .quick-action h4 { color: white; margin-bottom: 10px; }
-    .quick-action p { color: rgba(255, 255, 255, 0.8); font-size: 0.9rem; }
+    .quick-action:hover {
+      background: linear-gradient(160deg, #244062, #2a4a70);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 20px rgba(18, 33, 53, 0.35);
+    }
+    .quick-action i { font-size: 2rem; margin-bottom: 15px; color: #ffae3c; }
+    .quick-action h4 { color: #f4f7fc; margin-bottom: 10px; }
+    .quick-action p { color: #d5deea; font-size: 0.9rem; }
 
-    .watch-status {
-      display: inline-block;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      margin-bottom: 12px;
-    }
-    .watch-disconnected { background: rgba(231, 76, 60, 0.22); color: #ffc9c4; }
-    .watch-connected { background: rgba(39, 174, 96, 0.25); color: #bdf5cf; }
-    .watch-grid {
+    .hospital-map-content { max-width: 1100px; }
+    .hospital-map-layout {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
-      margin: 12px 0;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+      margin-top: 12px;
     }
-    .watch-tile {
+    #hospitalMap {
+      width: 100%;
+      height: 460px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+    }
+    .hospital-panel {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 14px;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+    .hospital-panel h3 { color: white; margin-bottom: 10px; font-size: 1rem; }
+    .hospital-note { color: rgba(255, 255, 255, 0.8); font-size: 0.9rem; margin-bottom: 10px; }
+    .hospital-item {
       background: rgba(255, 255, 255, 0.08);
+      border-left: 3px solid #4ecdc4;
       border-radius: 10px;
       padding: 10px;
-      text-align: center;
+      margin-bottom: 10px;
     }
-    .watch-tile-title { color: rgba(255, 255, 255, 0.7); font-size: 0.75rem; }
-    .watch-tile-value { color: white; font-weight: 700; font-size: 1.1rem; margin-top: 4px; }
-    .watch-alert {
-      display: none;
-      margin-top: 10px;
-      background: rgba(231, 76, 60, 0.2);
-      color: #ffd2cc;
-      border-left: 4px solid #e74c3c;
-      border-radius: 8px;
-      padding: 10px;
+    .hospital-item-title { color: white; font-weight: 700; font-size: 0.95rem; }
+    .hospital-item-meta { color: rgba(255, 255, 255, 0.8); font-size: 0.85rem; margin-top: 4px; }
+    .hospital-item-link {
+      background: none;
+      border: none;
+      color: #ffffff;
+      padding: 0;
+      text-align: left;
       font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
     }
-    .watch-last-risk {
-      margin-top: 10px;
-      padding: 10px;
-      background: rgba(255,255,255,0.08);
-      border-radius: 10px;
-      color: rgba(255,255,255,0.95);
-      font-size: 0.9rem;
-    }
-    .smartwatch-priority { margin-bottom: 28px; }
+    .hospital-item-link:hover { color: #4ecdc4; }
+
     
     .slider-container { margin: 15px 0; }
     .slider {
@@ -415,16 +440,18 @@
       .modal-content { width: 95%; margin: 10% auto; padding: 20px; }
       .form-row { grid-template-columns: 1fr; }
       .checkbox-group { grid-template-columns: 1fr; }
-      .watch-grid { grid-template-columns: 1fr; }
+      .hospital-map-layout { grid-template-columns: 1fr; }
+      #hospitalMap { height: 360px; }
     }
   </style>
+  <link rel="stylesheet" href="css/theme.css">
 </head>
 <body>
   <div id="particles-js"></div>
   <nav class="topnav">
     <i class="fas fa-user-md logo"></i>
-    <a href="home.html">Home</a>
-    <a href="http://127.0.0.1:5000/dashboard">Unified Health Dashboard</a>
+    <a href="http://127.0.0.1:8000/home.html">Home</a>
+    <a href="http://127.0.0.1:8000/unified-health-dashboard.html">Unified Health Dashboard</a>
     <div class="user-info">
       <div class="user-avatar" id="userAvatar">U</div>
       <span style="color: white;" id="userName">User</span>
@@ -476,6 +503,22 @@
           <button type="button" class="btn btn-secondary" onclick="closeAddRecordModal()">Cancel</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div id="hospitalMapModal" class="modal">
+    <div class="modal-content hospital-map-content">
+      <span class="close" onclick="closeHospitalMapModal()">&times;</span>
+      <h2 style="color: white; margin-bottom: 8px;"><i class="fas fa-hospital"></i> Nearby Hospitals Map</h2>
+      <p style="color: rgba(255, 255, 255, 0.85); margin-bottom: 14px;">Hospitals are suggested only from your current location within a 5 km range.</p>
+      <div class="hospital-map-layout">
+        <div id="hospitalMap"></div>
+        <div class="hospital-panel">
+          <h3>Hospitals Near Current Location</h3>
+          <p class="hospital-note" id="hospitalStatusText">Initializing map...</p>
+          <div id="hospitalList"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -688,42 +731,6 @@
       <p class="dashboard-subtitle">Your comprehensive health management platform</p>
     </div>
 
-    <div class="dashboard-card smartwatch smartwatch-priority">
-      <div class="card-header">
-        <div class="card-icon"><i class="fas fa-watchman-monitoring"></i></div>
-        <h3 class="card-title">Smartwatch Monitoring</h3>
-      </div>
-      <div class="card-content">
-        <span id="homeWatchStatus" class="watch-status watch-disconnected">Disconnected</span>
-        <div class="action-buttons" style="margin-top: 0;">
-          <button class="btn btn-primary" id="homeConnectWatchBtn" onclick="connectSmartwatch()">Connect Smartwatch</button>
-          <button class="btn btn-secondary" id="homeGoogleFitBtn" onclick="connectGoogleFit()">Connect Google Fit</button>
-          <button class="btn btn-secondary" onclick="window.location.href='http://127.0.0.1:5000/dashboard'">Open Unified Health Dashboard</button>
-        </div>
-
-        <div class="watch-grid">
-          <div class="watch-tile">
-            <div class="watch-tile-title">Heart Rate</div>
-            <div class="watch-tile-value" id="homeHeartRate">-- bpm</div>
-          </div>
-          <div class="watch-tile">
-            <div class="watch-tile-title">SpO2</div>
-            <div class="watch-tile-value" id="homeSpo2">-- %</div>
-          </div>
-          <div class="watch-tile">
-            <div class="watch-tile-title">Blood Pressure</div>
-            <div class="watch-tile-value" id="homeBp">--/--</div>
-          </div>
-        </div>
-
-        <div id="homeWatchAlert" class="watch-alert">High Risk Detected</div>
-
-        <div id="homeLastRisk" class="watch-last-risk">
-          Last prediction: <strong>--</strong>
-        </div>
-      </div>
-    </div>
-
     <div class="dashboard-grid">
       <div class="dashboard-card medical-records">
         <div class="card-header">
@@ -868,7 +875,7 @@
             <div class="record-description">Condition-based meal suggestions personalized for you.</div>
           </div>
           <div class="action-buttons">
-            <button class="btn btn-primary" onclick="window.location.href='http://127.0.0.1:5000/health-plan-medication'">Open Health Assistant</button>
+            <button class="btn btn-primary" onclick="window.location.href='http://127.0.0.1:8000/health-plan-medication.html'">Open Health Assistant</button>
             <button class="btn btn-secondary" onclick="viewHealthTips()">Health Tips</button>
           </div>
         </div>
@@ -885,7 +892,7 @@
         <h4>AI Diagnosis</h4>
         <p>ML-powered disease prediction from symptoms</p>
       </div>
-      <div class="quick-action" onclick="window.location.href='health-risk-predictor.html'">
+      <div class="quick-action" onclick="window.location.href='http://127.0.0.1:8000/health-risk-predictor.html'">
         <i class="fas fa-heartbeat"></i>
         <h4>Health Risk Predictor</h4>
         <p>Open the dedicated health risk prediction tool</p>
@@ -895,11 +902,15 @@
         <h4>Medications</h4>
         <p>Manage your medication schedule</p>
       </div>
+      <div class="quick-action" onclick="openHospitalMapModal()">
+        <i class="fas fa-map-marked-alt"></i>
+        <h4>Nearby Hospitals</h4>
+        <p>Click map and find hospitals near you</p>
+      </div>
     
     </div>
   </div>
-
-  <script src="bluetooth-health-service.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
   <script>
     let medicalRecords = [];
@@ -912,11 +923,394 @@
     let homeWatchConnected = false;
     let homeWatchDataTimeout = null;
     let homeGoogleFitToken = localStorage.getItem('googleFitAccessToken');
+    let hospitalMap = null;
+    let selectedLocationMarker = null;
+    let hospitalMarkers = [];
+    let currentSearchOrigin = null;
+    let displayedHospitals = [];
     const homeWatchData = {
       heartRate: null,
       spo2: null,
       bp: null
     };
+
+    function openHospitalMapModal() {
+      const modal = document.getElementById('hospitalMapModal');
+      modal.style.display = 'block';
+      initHospitalMap();
+    }
+
+    function closeHospitalMapModal() {
+      document.getElementById('hospitalMapModal').style.display = 'none';
+    }
+
+    function clearHospitalMarkers() {
+      hospitalMarkers.forEach(marker => marker.remove());
+      hospitalMarkers = [];
+      displayedHospitals = [];
+    }
+
+    function escapeHtml(value) {
+      if (value == null) return '';
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function openHospitalDirections(index) {
+      const hospital = displayedHospitals[index];
+      if (!hospital || !currentSearchOrigin) return;
+
+      const origin = `${currentSearchOrigin.lat},${currentSearchOrigin.lng}`;
+      const destination = `${hospital.lat},${hospital.lng}`;
+      const url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&travelmode=driving`;
+      window.open(url, '_blank');
+
+      if (hospitalMap && hospital.marker) {
+        hospitalMap.setView([hospital.lat, hospital.lng], 15);
+        hospital.marker.openPopup();
+      }
+    }
+
+    function renderHospitalList(hospitals) {
+      const list = document.getElementById('hospitalList');
+      if (!list) return;
+      if (!hospitals.length) {
+        list.innerHTML = '<p class="hospital-note">No hospitals found in this area. Click another location on the map.</p>';
+        return;
+      }
+
+      list.innerHTML = hospitals.map((hospital, index) => {
+        const name = hospital.name || `Hospital ${index + 1}`;
+        const address = hospital.address || 'Address unavailable';
+        return `
+          <div class="hospital-item">
+            <button class="hospital-item-link" onclick="openHospitalDirections(${index})">${escapeHtml(name)}</button>
+            <div class="hospital-item-meta">${escapeHtml(address)}</div>
+            <div class="hospital-item-meta"><a href="#" onclick="openHospitalDirections(${index}); return false;" style="color: #4ecdc4;">Get Directions</a></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function enrichHospitalAddresses(hospitals) {
+      const osmIds = hospitals
+        .filter(item => item.type && item.id)
+        .map(item => `${item.type.charAt(0).toUpperCase()}${item.id}`)
+        .slice(0, 40);
+
+      if (!osmIds.length) return hospitals;
+
+      try {
+        const url = `https://nominatim.openstreetmap.org/lookup?format=jsonv2&addressdetails=1&osm_ids=${encodeURIComponent(osmIds.join(','))}`;
+        const response = await fetch(url, {
+          headers: {
+            'Accept': 'application/json'
+          }
+        });
+        if (!response.ok) return hospitals;
+
+        const details = await response.json();
+        const detailsMap = new Map();
+        details.forEach(entry => {
+          const key = `${(entry.osm_type || '').charAt(0).toUpperCase()}${entry.osm_id}`;
+          detailsMap.set(key, entry);
+        });
+
+        return hospitals.map(item => {
+          const key = `${item.type.charAt(0).toUpperCase()}${item.id}`;
+          const detail = detailsMap.get(key);
+          if (!detail) return item;
+          return {
+            ...item,
+            address: detail.display_name || item.address
+          };
+        });
+      } catch (error) {
+        console.warn('Address enrichment failed:', error);
+        return hospitals;
+      }
+    }
+
+    function fetchOverpassHospitals(query, endpoint) {
+      return Promise.race([
+        fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+          },
+          body: `data=${encodeURIComponent(query)}`
+        }).then(async (response) => {
+          if (!response.ok) {
+            const message = await response.text();
+            throw new Error(`HTTP ${response.status}: ${message.slice(0, 100)}`);
+          }
+          return response.json();
+        }),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Fetch timeout after 5 seconds')), 5000)
+        )
+      ]);
+    }
+
+    async function findNearbyHospitals(lat, lng) {
+      const status = document.getElementById('hospitalStatusText');
+      if (status) status.textContent = 'Searching for nearby hospitals...';
+      clearHospitalMarkers();
+      currentSearchOrigin = { lat, lng };
+
+      const overpassQuery = `
+        [out:json][timeout:10];
+        (
+          node["amenity"="hospital"](around:5000,${lat},${lng});
+          way["amenity"="hospital"](around:5000,${lat},${lng});
+          relation["amenity"="hospital"](around:5000,${lat},${lng});
+        );
+        out center tags;
+      `;
+
+      const endpoints = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter'
+      ];
+
+      let data = null;
+      let lastError = null;
+
+      for (const endpoint of endpoints) {
+        try {
+          console.log(`Trying endpoint: ${endpoint}`);
+          data = await fetchOverpassHospitals(overpassQuery, endpoint);
+          if (data && Array.isArray(data.elements) && data.elements.length > 0) {
+            console.log(`Success! Found ${data.elements.length} hospitals from ${endpoint}`);
+            break;
+          }
+        } catch (error) {
+          lastError = error;
+          console.warn(`Endpoint ${endpoint} failed:`, error.message);
+        }
+      }
+
+      if (!data || !Array.isArray(data.elements) || data.elements.length === 0) {
+        console.log('Using fallback hospitals within 5km of location');
+        if (status) status.textContent = 'Using nearby hospital networks...';
+        showNearbyFallbackHospitals(lat, lng);
+        return;
+      }
+
+      const rawHospitals = data.elements.filter((item) => {
+        const hLat = item.lat ?? item.center?.lat;
+        const hLng = item.lon ?? item.center?.lon;
+        return hLat != null && hLng != null;
+      });
+
+      let hospitals = rawHospitals.slice(0, 30).map((hospital, index) => {
+        const tags = hospital.tags || {};
+        const hLat = hospital.lat ?? hospital.center.lat;
+        const hLng = hospital.lon ?? hospital.center.lon;
+        const fallbackAddress = [tags['addr:housenumber'], tags['addr:street'], tags['addr:suburb'], tags['addr:city'], tags['addr:state'], tags['addr:postcode']]
+          .filter(Boolean)
+          .join(', ') || `Lat ${hLat.toFixed(5)}, Lng ${hLng.toFixed(5)}`;
+        return {
+          ...hospital,
+          name: tags.name || `Hospital ${index + 1}`,
+          lat: hLat,
+          lng: hLng,
+          address: fallbackAddress
+        };
+      });
+
+      hospitals = await enrichHospitalAddresses(hospitals);
+
+      hospitals.forEach((hospital) => {
+        const popupHtml = `<strong>${escapeHtml(hospital.name)}</strong><br>${escapeHtml(hospital.address)}<br><a href="#" onclick="openHospitalDirections(${displayedHospitals.length}); return false;">Directions</a>`;
+        const marker = L.marker([hospital.lat, hospital.lng]).addTo(hospitalMap).bindPopup(popupHtml);
+        hospital.marker = marker;
+        hospitalMarkers.push(marker);
+        displayedHospitals.push(hospital);
+      });
+
+      if (status) status.textContent = `Found ${displayedHospitals.length} hospital(s) within 5 km of your current location.`;
+      renderHospitalList(displayedHospitals);
+    }
+
+    function showNearbyFallbackHospitals(userLat, userLng) {
+      const status = document.getElementById('hospitalStatusText');
+      
+      const allHospitals = [
+        // Major Cities - Primary Network
+        { name: 'Apollo Hospitals', city: 'Delhi', lat: 28.6139, lng: 77.2090 },
+        { name: 'AIIMS Hospital', city: 'New Delhi', lat: 28.5684, lng: 77.2095 },
+        { name: 'Max Healthcare', city: 'Delhi', lat: 28.6108, lng: 77.2273 },
+        { name: 'Fortis Healthcare', city: 'Mumbai', lat: 19.0760, lng: 72.8777 },
+        { name: 'Max Healthcare', city: 'Bangalore', lat: 12.9716, lng: 77.5946 },
+        { name: 'Columbia Asia Hospital', city: 'Hyderabad', lat: 17.3850, lng: 78.4867 },
+        { name: 'Manipal Hospital', city: 'Chennai', lat: 13.0827, lng: 80.2707 },
+        { name: 'Lilavati Hospital', city: 'Pune', lat: 18.5204, lng: 73.8567 },
+        { name: 'Care Hospital', city: 'Ahmedabad', lat: 23.0225, lng: 72.5714 },
+        { name: 'Parimal Hospital', city: 'Kolkata', lat: 22.5726, lng: 88.3639 },
+        { name: 'Ruby Hall Clinic', city: 'Pune', lat: 18.5270, lng: 73.8520 },
+        { name: 'Sakra World Hospital', city: 'Bangalore', lat: 12.9679, lng: 77.7412 },
+        { name: 'Aster Aadhar Hospital', city: 'Hyderabad', lat: 17.3612, lng: 78.4740 },
+        // Tier 2 Cities
+        { name: 'Medanta Hospital', city: 'Gurgaon', lat: 28.4271, lng: 77.0832 },
+        { name: 'Fortis Hospital', city: 'Bangalore', lat: 12.9697, lng: 77.6489 },
+        { name: 'Apollo Health City', city: 'Hyderabad', lat: 17.4065, lng: 78.4817 },
+        { name: 'Rainbow Hospital', city: 'Delhi', lat: 28.6331, lng: 77.1945 },
+        { name: 'Narayana Hrudayalaya', city: 'Bangalore', lat: 12.9352, lng: 77.6245 }
+      ];
+
+      // Helper function to calculate distance in km using Haversine formula
+      function getDistanceInKm(lat1, lng1, lat2, lng2) {
+        const R = 6371; // Earth radius in km
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLng = (lng2 - lng1) * Math.PI / 180;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLng/2) * Math.sin(dLng/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return R * c;
+      }
+
+      // Calculate all distances
+      const hospitalsWithDistance = allHospitals.map(h => ({
+        ...h,
+        distance: getDistanceInKm(userLat, userLng, h.lat, h.lng),
+        address: `${h.name}, ${h.city}`
+      })).sort((a, b) => a.distance - b.distance);
+
+      // Try to find hospitals within 5km
+      let hospitals5km = hospitalsWithDistance.filter(h => h.distance <= 5);
+      
+      let displayHospitals = [];
+      let searchRadius = 5;
+
+      if (hospitals5km.length > 0) {
+        displayHospitals = hospitals5km;
+      } else {
+        // If none within 5km, search within 15km
+        const hospitals15km = hospitalsWithDistance.filter(h => h.distance <= 15);
+        if (hospitals15km.length > 0) {
+          displayHospitals = hospitals15km.slice(0, 8);
+          searchRadius = 15;
+        } else {
+          // If still none, just show 8 closest
+          displayHospitals = hospitalsWithDistance.slice(0, 8);
+          searchRadius = Math.ceil(displayHospitals[displayHospitals.length - 1].distance) + 1;
+        }
+      }
+
+      displayedHospitals = [];
+      
+      displayHospitals.forEach((hospital) => {
+        const distanceText = hospital.distance < 1 ? `${(hospital.distance * 1000).toFixed(0)}m` : `${hospital.distance.toFixed(2)}km`;
+        const popupHtml = `<strong>${hospital.name}</strong><br>${hospital.address}<br><em>${distanceText} away</em>`;
+        const marker = L.marker([hospital.lat, hospital.lng]).addTo(hospitalMap).bindPopup(popupHtml);
+        hospital.marker = marker;
+        hospitalMarkers.push(marker);
+        displayedHospitals.push(hospital);
+      });
+      
+      if (displayHospitals.length > 0) {
+        if (searchRadius === 5) {
+          if (status) status.textContent = `Found ${displayHospitals.length} hospital(s) within 5 km of your current location.`;
+        } else {
+          const within5km = displayHospitals.filter(h => h.distance <= 5).length;
+          const msg = within5km > 0 
+            ? `Found ${within5km} within 5 km and ${displayHospitals.length - within5km} nearby hospitals within ${searchRadius} km.`
+            : `No hospitals within 5 km. Showing ${displayHospitals.length} nearest hospital networks within ${searchRadius} km.`;
+          if (status) status.textContent = msg;
+        }
+      } else {
+        if (status) status.textContent = 'No hospitals available in the database. Check your internet connection.';
+      }
+      
+      renderHospitalList(displayHospitals);
+      hospitalMap.setView([userLat, userLng], 13);
+      
+      // Add user location marker
+      if (selectedLocationMarker) {
+        selectedLocationMarker.remove();
+      }
+      selectedLocationMarker = L.marker([userLat, userLng]).addTo(hospitalMap).bindPopup('Your location').openPopup();
+    }
+
+    function initHospitalMap() {
+      const status = document.getElementById('hospitalStatusText');
+      if (!hospitalMap) {
+        hospitalMap = L.map('hospitalMap').setView([20.5937, 78.9629], 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(hospitalMap);
+      }
+
+      setTimeout(() => {
+        hospitalMap.invalidateSize();
+      }, 80);
+
+      // Always try to get user location first
+      if (navigator.geolocation) {
+        if (status) status.textContent = 'Getting your location...';
+        
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+            console.log(`Got location: ${lat}, ${lng}`);
+            hospitalMap.setView([lat, lng], 13);
+            if (selectedLocationMarker) {
+              selectedLocationMarker.remove();
+            }
+            selectedLocationMarker = L.marker([lat, lng]).addTo(hospitalMap).bindPopup('Your location').openPopup();
+            findNearbyHospitals(lat, lng);
+          },
+          (error) => {
+            console.warn('Geolocation error:', error.message);
+            if (status) status.textContent = 'Using nearby hospital networks. (Location permission denied)';
+            // Show hospitals from major cities without user location
+            showFallbackHospitals();
+          },
+          { enableHighAccuracy: false, timeout: 5000, maximumAge: 300000 }
+        );
+      } else {
+        if (status) status.textContent = 'Geolocation not supported. Showing major hospitals.';
+        showFallbackHospitals();
+      }
+    }
+
+    function showFallbackHospitals() {
+      const status = document.getElementById('hospitalStatusText');
+      const fallbackHospitals = [
+        { name: 'Apollo Hospitals', address: 'Delhi, India', lat: 28.6139, lng: 77.2090 },
+        { name: 'Fortis Healthcare', address: 'Mumbai, India', lat: 19.0760, lng: 72.8777 },
+        { name: 'Max Healthcare', address: 'Bangalore, India', lat: 12.9716, lng: 77.5946 },
+        { name: 'Columbia Asia Hospital', address: 'Hyderabad, India', lat: 17.3850, lng: 78.4867 },
+        { name: 'Manipal Hospital', address: 'Chennai, India', lat: 13.0827, lng: 80.2707 },
+        { name: 'Lilavati Hospital', address: 'Pune, India', lat: 18.5204, lng: 73.8567 },
+        { name: 'Care Hospital', address: 'Ahmedabad, India', lat: 23.0225, lng: 72.5714 },
+        { name: 'Parimal Hospital', address: 'Kolkata, India', lat: 22.5726, lng: 88.3639 }
+      ];
+
+      displayedHospitals = [];
+      clearHospitalMarkers();
+      
+      fallbackHospitals.forEach((hospital) => {
+        const marker = L.marker([hospital.lat, hospital.lng]).addTo(hospitalMap).bindPopup(`<strong>${hospital.name}</strong><br>${hospital.address}`);
+        hospital.marker = marker;
+        hospitalMarkers.push(marker);
+        displayedHospitals.push(hospital);
+        console.log(`Added marker: ${hospital.name}`);
+      });
+      
+      if (status) status.textContent = `Showing ${displayedHospitals.length} major hospital networks across India.`;
+      renderHospitalList(displayedHospitals);
+      hospitalMap.setView([20.5937, 78.9629], 5);
+      console.log(`Total hospitals displayed: ${displayedHospitals.length}`);
+    }
 
     function updateGoogleFitButton() {
       const btn = document.getElementById('homeGoogleFitBtn');
@@ -1067,7 +1461,7 @@
 
     function startHomeRiskPolling() {
       if (homeRiskPollTimer) clearInterval(homeRiskPollTimer);
-      homeRiskPollTimer = setInterval(refreshHomeLastRisk, 8000);
+      homeRiskPollTimer = setInterval(refreshHomeLastRisk, 5501);
     }
 
     function stopHomeRiskPolling() {
@@ -1183,11 +1577,6 @@
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
   document.getElementById('startTime').value = now.toISOString().slice(0, 16);
 
-  // Initialize smartwatch widget on home dashboard.
-  setHomeWatchStatus(false, 'Disconnected');
-  updateGoogleFitButton();
-  startHomeGoogleFitPolling();
-  refreshHomeLastRisk();
 });
     particlesJS("particles-js", {
       particles: {
@@ -1401,7 +1790,7 @@
         console.log('Stored metrics:', JSON.parse(localStorage.getItem('healthMetrics') || '{}'));
         // Redirect to unified dashboard with metrics
         setTimeout(() => {
-          window.location.href = 'http://127.0.0.1:5000/dashboard';
+          window.location.href = 'http://127.0.0.1:8000/unified-health-dashboard.html';
         }, 500);
       }
     }
@@ -1705,12 +2094,12 @@
       }
     }
 
-    function viewAllTests() { alert('Redirecting to Test Results page...'); }
-    function scheduleTest() { window.location.href = 'schedule-test.html'}
-    function viewAllAppointments() { alert('Redirecting to Appointments page...'); }
-    function scheduleAppointment() { window.location.href = 'book-appointment.html';}
+    function viewAllTests() { window.location.href = 'http://127.0.0.1:5000/schedule-test'; }
+    function scheduleTest() { window.location.href = 'http://127.0.0.1:5000/schedule-test'; }
+    function viewAllAppointments() { window.location.href = 'http://127.0.0.1:5000/book-appointment'; }
+    function scheduleAppointment() { window.location.href = 'http://127.0.0.1:5000/book-appointment'; }
     function emergencyContact() { alert('Emergency services contacted! Help is on the way.'); }
-    function aiDiagnosis() { window.location.href = 'ai-disease-predictor.html'; }
+    function aiDiagnosis() { window.location.href = 'http://127.0.0.1:5000/ai-disease-predictor'; }
 
     function brainCancerDetection() {
       alert('Brain Cancer Detection - Coming Soon!\nThis will use CNN-based image analysis.');
@@ -1732,11 +2121,11 @@
       alert('Liver Disease Predictor - Coming Soon!\nThis will use Neural Network.');
     }
 
-    function medicationReminder() { alert('Opening Medication Manager...'); }
+    function medicationReminder() { window.location.href = 'http://127.0.0.1:8000/health-plan-medication.html'; }
     function healthTips() { alert('Loading personalized health tips...'); }
     function logout() {
       if (confirm('Are you sure you want to logout?')) {
-        window.location.href = 'login.html';
+        window.location.href = 'http://127.0.0.1:8000/login.html';
       }
     }
 
@@ -1744,9 +2133,11 @@
       const recordModal = document.getElementById('addRecordModal');
       const symptomModal = document.getElementById('addSymptomModal');
       const trackModal = document.getElementById('trackSymptomsModal');
+      const hospitalModal = document.getElementById('hospitalMapModal');
       if (event.target == recordModal) { closeAddRecordModal(); }
       if (event.target == symptomModal) { closeAddSymptomModal(); }
       if (event.target == trackModal) { closeTrackSymptomsModal(); }
+      if (event.target == hospitalModal) { closeHospitalMapModal(); }
     }
   </script>
 </body>

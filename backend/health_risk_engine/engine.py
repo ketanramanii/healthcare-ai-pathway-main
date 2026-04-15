@@ -16,6 +16,21 @@ from .model_loader import MODELS
 import numpy as np
 import pandas as pd
 
+
+def _safe_percent_change(base_value, new_value):
+    """Return percent change from base to new value, safely handling zero base."""
+    try:
+        base = float(base_value)
+        new = float(new_value)
+    except (TypeError, ValueError):
+        return 0.0
+
+    if abs(base) < 1e-12:
+        # When base is zero, fall back to absolute point delta scaled to percent space.
+        return (new - base) * 100.0
+
+    return ((new / base) - 1.0) * 100.0
+
 # ============================================================================
 # CLINICAL ADJUSTMENT LAYER - Rule-Based Enhancements
 # ============================================================================
@@ -585,17 +600,17 @@ def calculate_health_risk(user_data):
         # HbA1c adjustment (specific for diabetes)
         if hba1c:
             adjusted_diabetes_risk = apply_hba1c_adjustment(adjusted_diabetes_risk, hba1c)
-            adjustments_log['hba1c'] = f"+{((adjusted_diabetes_risk / base_diabetes_risk - 1) * 100):.1f}%"
+            adjustments_log['hba1c'] = f"{_safe_percent_change(base_diabetes_risk, adjusted_diabetes_risk):+.1f}%"
         
         # Family history adjustment
         if family_history:
             adjusted_diabetes_risk = apply_family_history_adjustment(adjusted_diabetes_risk, family_history)
-            adjustments_log['family_history'] = f"+{((adjusted_diabetes_risk / base_diabetes_risk - 1) * 100):.1f}%"
+            adjustments_log['family_history'] = f"{_safe_percent_change(base_diabetes_risk, adjusted_diabetes_risk):+.1f}%"
         
         # Exercise adjustment (protective)
         if exercise and str(exercise).lower() == 'yes':
             adjusted_diabetes_risk = apply_exercise_adjustment(adjusted_diabetes_risk, exercise)
-            adjustments_log['exercise'] = f"-{((1 - (adjusted_diabetes_risk / base_diabetes_risk)) * 100):.1f}%"
+            adjustments_log['exercise'] = f"{_safe_percent_change(base_diabetes_risk, adjusted_diabetes_risk):+.1f}%"
         
         # Symptom adjustment (if diabetes symptoms present)
         if symptoms:
@@ -678,17 +693,17 @@ def calculate_health_risk(user_data):
             # Lipid adjustment (cholesterol, LDL, HDL)
             if cholesterol or ldl or hdl:
                 adjusted_heart_risk = apply_lipid_adjustment(adjusted_heart_risk, cholesterol, ldl, hdl)
-                adjustments_log['lipid_profile'] = f"+{((adjusted_heart_risk / base_heart_risk - 1) * 100):.1f}%"
+                adjustments_log['lipid_profile'] = f"{_safe_percent_change(base_heart_risk, adjusted_heart_risk):+.1f}%"
             
             # Family history adjustment
             if family_history:
                 adjusted_heart_risk = apply_family_history_adjustment(adjusted_heart_risk, family_history)
-                adjustments_log['family_history'] = f"+{((adjusted_heart_risk / base_heart_risk - 1) * 100):.1f}%"
+                adjustments_log['family_history'] = f"{_safe_percent_change(base_heart_risk, adjusted_heart_risk):+.1f}%"
             
             # Exercise adjustment (protective)
             if exercise and str(exercise).lower() == 'yes':
                 adjusted_heart_risk = apply_exercise_adjustment(adjusted_heart_risk, exercise)
-                adjustments_log['exercise'] = f"-{((1 - (adjusted_heart_risk / base_heart_risk)) * 100):.1f}%"
+                adjustments_log['exercise'] = f"{_safe_percent_change(base_heart_risk, adjusted_heart_risk):+.1f}%"
             
             # Symptom adjustment (if heart symptoms present)
             if symptoms:

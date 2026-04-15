@@ -13,7 +13,7 @@ Usage: Right-click -> Run with PowerShell, or from an elevated PowerShell run:
 $repoRoot = Split-Path -Parent $PSScriptRoot
 
 $backendDir = Join-Path $repoRoot 'backend'
-$templateDir = Join-Path $repoRoot 'health\template'
+$staticServeDir = $repoRoot
 $venvPython = Join-Path $repoRoot '.venv\Scripts\python.exe'
 
 if (Test-Path $venvPython) {
@@ -27,7 +27,7 @@ Start-Process -FilePath powershell -ArgumentList "-NoExit","-Command","cd '$back
 
 Start-Sleep -Milliseconds 400
 
-Write-Host "Starting static server in new window: $templateDir"
-Start-Process -FilePath powershell -ArgumentList "-NoExit","-Command","cd '$templateDir'; & '$pythonCmd' -m http.server 8000" -WorkingDirectory $templateDir
+Write-Host "Starting static server from project root on port 8000"
+Start-Process -FilePath powershell -ArgumentList "-NoExit","-Command","cd '$staticServeDir'; & '$pythonCmd' -m http.server 8000" -WorkingDirectory $staticServeDir
 
-Write-Host "Launched backend and static server. Open http://127.0.0.1:8000/health-risk-predictor.html in your browser."
+Write-Host "Launched backend and static server. Open http://127.0.0.1:8000/template/unified-health-dashboard.html in your browser."

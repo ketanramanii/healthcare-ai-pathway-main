@@ -242,7 +242,76 @@
         text-transform: uppercase;
       }
     </style>
-  </head>
+    <link rel="stylesheet" href="css/theme.css">
+    <style>
+      /* Keep login readable after global theme overrides */
+      body {
+        background: #0f1b2d !important;
+      }
+
+      #particles-js {
+        background: #0f1b2d !important;
+      }
+
+      .auth-container {
+        background: linear-gradient(165deg, #1b2b43, #203654) !important;
+        border: 1px solid rgba(255, 255, 255, 0.2) !important;
+      }
+
+      .auth-title,
+      .form-label,
+      .login-type-btn.active,
+      .auth-button {
+        color: #ffffff !important;
+      }
+
+      .auth-subtitle,
+      .auth-switch,
+      #switchText {
+        color: #d5deea !important;
+      }
+
+      .login-type-selector {
+        background: rgba(255, 255, 255, 0.08) !important;
+      }
+
+      .login-type-btn {
+        color: #d5deea !important;
+      }
+
+      .login-type-btn:hover:not(.active) {
+        background: rgba(255, 255, 255, 0.12) !important;
+        color: #ffffff !important;
+      }
+
+      .form-input {
+        background: rgba(255, 255, 255, 0.08) !important;
+        color: #ffffff !important;
+        border: 1px solid rgba(255, 255, 255, 0.26) !important;
+      }
+
+      .form-input::placeholder {
+        color: #a8b8cd !important;
+      }
+
+      .form-input:focus {
+        border-color: #ff9900 !important;
+        box-shadow: 0 0 0 2px rgba(255, 153, 0, 0.2) !important;
+      }
+
+      .auth-button {
+        background: linear-gradient(135deg, #ff9900, #ec7211) !important;
+      }
+
+      .auth-switch-link {
+        color: #ffb84d !important;
+      }
+
+      .auth-switch-link:hover {
+        color: #ffd289 !important;
+      }
+    </style>
+</head>
   <body>
     <div id="particles-js"></div>
 

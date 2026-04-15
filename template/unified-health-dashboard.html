@@ -4,36 +4,337 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Unified Health Risk Dashboard</title>
-  <link rel="stylesheet" href="http://127.0.0.1:5501/css/theme.css">
+  <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
   <style>
+    :root {
+      --aws-navy-900: #0f1b2d;
+      --aws-navy-800: #1b2b43;
+      --aws-navy-700: #2a3f5f;
+      --aws-orange: #ff9900;
+      --aws-orange-deep: #ec7211;
+      --aws-surface: #f5f7fa;
+      --aws-border: rgba(255, 255, 255, 0.14);
+      --aws-text-light: #e7edf6;
+      --aws-text-muted: #b7c2d0;
+    }
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-family: 'Amazon Ember', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       margin: 0;
       padding: 0;
-      background: linear-gradient(135deg,#667eea 0%,#764ba2 100%);
-      color: #fff;
+      position: relative;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(255, 153, 0, 0.12), transparent 30%),
+        radial-gradient(circle at 90% 0%, rgba(43, 66, 99, 0.18), transparent 34%),
+        linear-gradient(180deg, #eef2f7 0%, var(--aws-surface) 100%);
+      color: #1a1f28;
       min-height: 100vh;
+    }
+    .heartbeat-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .monitor-grid {
+      position: absolute;
+      inset: 0;
+      opacity: 0.22;
+      background-image:
+        repeating-linear-gradient(to right, rgba(15, 27, 45, 0.08) 0 1px, transparent 1px 48px),
+        repeating-linear-gradient(to bottom, rgba(15, 27, 45, 0.08) 0 1px, transparent 1px 48px);
+      animation: gridShift 22s linear infinite;
+    }
+    .depth-waves {
+      position: absolute;
+      inset: -12% -10% -8% -10%;
+      background:
+        radial-gradient(120% 60% at 30% 100%, rgba(42, 63, 95, 0.22), transparent 65%),
+        radial-gradient(120% 60% at 80% 0%, rgba(255, 153, 0, 0.16), transparent 62%),
+        radial-gradient(90% 48% at 50% 50%, rgba(15, 27, 45, 0.12), transparent 70%);
+      animation: waveShift 24s ease-in-out infinite alternate;
+    }
+    .particle-cloud {
+      position: absolute;
+      inset: 0;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: rgba(255, 208, 138, 0.22);
+      box-shadow:
+        5vw 12vh 0 rgba(255, 153, 0, 0.2),
+        12vw 68vh 0 rgba(15, 27, 45, 0.18),
+        18vw 34vh 0 rgba(255, 153, 0, 0.22),
+        24vw 84vh 0 rgba(42, 63, 95, 0.2),
+        31vw 58vh 0 rgba(255, 208, 138, 0.22),
+        39vw 16vh 0 rgba(15, 27, 45, 0.18),
+        44vw 74vh 0 rgba(255, 153, 0, 0.2),
+        52vw 40vh 0 rgba(255, 208, 138, 0.24),
+        58vw 88vh 0 rgba(42, 63, 95, 0.18),
+        64vw 24vh 0 rgba(255, 153, 0, 0.2),
+        70vw 62vh 0 rgba(15, 27, 45, 0.2),
+        76vw 46vh 0 rgba(255, 208, 138, 0.22),
+        82vw 79vh 0 rgba(255, 153, 0, 0.2),
+        88vw 28vh 0 rgba(42, 63, 95, 0.2),
+        94vw 56vh 0 rgba(255, 208, 138, 0.24);
+      animation: cloudTwinkle 8s ease-in-out infinite;
+      opacity: 0.55;
+    }
+    .heartbeat-glow {
+      position: absolute;
+      inset: -20%;
+      background:
+        radial-gradient(circle at 20% 30%, rgba(255, 153, 0, 0.22), transparent 28%),
+        radial-gradient(circle at 80% 20%, rgba(15, 27, 45, 0.32), transparent 35%),
+        radial-gradient(circle at 55% 70%, rgba(236, 114, 17, 0.16), transparent 30%);
+      animation: bgDrift 18s ease-in-out infinite alternate;
+    }
+    .heartbeat-svg {
+      position: absolute;
+      left: -25%;
+      width: 150%;
+      height: 100%;
+      opacity: 0.6;
+      filter: drop-shadow(0 0 8px rgba(255, 153, 0, 0.2));
+    }
+    .ecg-line {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 420;
+      stroke-dashoffset: 0;
+      animation: ecgFlow 14s linear infinite;
+    }
+    .ecg-line.primary {
+      stroke: rgba(255, 153, 0, 0.48);
+      stroke-width: 2.5;
+    }
+    .ecg-line.secondary {
+      stroke: rgba(42, 63, 95, 0.42);
+      stroke-width: 2;
+      animation-duration: 17s;
+      animation-direction: reverse;
+    }
+    .pulse-orb {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffd08a 0%, #ff9900 62%, rgba(255, 153, 0, 0) 100%);
+      box-shadow: 0 0 22px rgba(255, 153, 0, 0.45);
+      animation: orbFloat 14s ease-in-out infinite;
+    }
+    .pulse-orb::before,
+    .pulse-orb::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 153, 0, 0.35);
+      animation: ringPulse 4.8s ease-out infinite;
+    }
+    .pulse-orb::after {
+      animation-delay: 1.4s;
+    }
+    .orb-1 { top: 18%; left: 14%; animation-delay: -1s; }
+    .orb-2 { top: 62%; left: 78%; animation-delay: -4s; }
+    .orb-3 { top: 38%; left: 86%; animation-delay: -2.5s; }
+    .orb-4 { top: 76%; left: 22%; animation-delay: -6s; }
+    .medical-cross {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      opacity: 0.22;
+      animation: crossFloat 14s ease-in-out infinite;
+    }
+    .medical-cross::before,
+    .medical-cross::after {
+      content: '';
+      position: absolute;
+      background: linear-gradient(135deg, #ffb34a, #ec7211);
+      border-radius: 4px;
+      box-shadow: 0 0 14px rgba(255, 153, 0, 0.22);
+    }
+    .medical-cross::before {
+      width: 100%;
+      height: 8px;
+      top: 10px;
+      left: 0;
+    }
+    .medical-cross::after {
+      width: 8px;
+      height: 100%;
+      top: 0;
+      left: 10px;
+    }
+    .cross-1 { top: 24%; left: 5%; animation-delay: -2s; }
+    .cross-2 { top: 54%; left: 92%; animation-delay: -8s; }
+    .cross-3 { top: 82%; left: 70%; animation-delay: -4s; }
+    .capsule {
+      position: absolute;
+      width: 54px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 153, 0, 0.3);
+      background:
+        linear-gradient(90deg, rgba(255, 153, 0, 0.22) 0 50%, rgba(42, 63, 95, 0.2) 50% 100%);
+      transform-origin: center;
+      animation: capsuleDrift 16s ease-in-out infinite;
+      opacity: 0.3;
+    }
+    .capsule::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 50%;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.35);
+    }
+    .capsule-1 { top: 14%; left: 72%; transform: rotate(24deg); animation-delay: -3s; }
+    .capsule-2 { top: 70%; left: 9%; transform: rotate(-18deg); animation-delay: -11s; }
+    .capsule-3 { top: 46%; left: 40%; transform: rotate(12deg); animation-delay: -6s; }
+    .ecg-particle {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ffd08a;
+      box-shadow: 0 0 10px rgba(255, 153, 0, 0.28);
+      animation: particlePulse 8s ease-in-out infinite;
+      opacity: 0.48;
+    }
+    .particle-1 { top: 22%; left: 32%; animation-delay: -1s; }
+    .particle-2 { top: 22%; left: 52%; animation-delay: -2.5s; }
+    .particle-3 { top: 22%; left: 72%; animation-delay: -3.7s; }
+    .particle-4 { top: 64%; left: 24%; animation-delay: -1.8s; }
+    .particle-5 { top: 64%; left: 49%; animation-delay: -3s; }
+    .particle-6 { top: 64%; left: 77%; animation-delay: -4.2s; }
+    .stetho-wrap {
+      position: absolute;
+      right: 5%;
+      bottom: 8%;
+      width: 300px;
+      height: 220px;
+      opacity: 0.34;
+      transform-origin: 70% 80%;
+      animation: stethoFloat 9s ease-in-out infinite;
+      filter: drop-shadow(0 8px 20px rgba(15, 27, 45, 0.22));
+    }
+    .stetho-path {
+      fill: none;
+      stroke: rgba(255, 153, 0, 0.62);
+      stroke-width: 5.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 560;
+      stroke-dashoffset: 560;
+      animation: stethoDraw 4.2s ease forwards, stethoPulse 5.5s ease-in-out infinite 4.2s;
+    }
+    .stetho-head {
+      fill: rgba(236, 114, 17, 0.5);
+      stroke: rgba(255, 195, 124, 0.85);
+      stroke-width: 2;
+      transform-origin: center;
+      animation: stethoHeadBeat 4s ease-in-out infinite;
+    }
+    .stetho-ear {
+      fill: rgba(42, 63, 95, 0.5);
+      stroke: rgba(255, 208, 138, 0.72);
+      stroke-width: 2;
+    }
+    .stetho-wave {
+      fill: none;
+      stroke: rgba(255, 176, 88, 0.5);
+      stroke-width: 2.5;
+      stroke-dasharray: 90;
+      stroke-dashoffset: 90;
+      animation: stethoWave 4.5s linear infinite;
+    }
+    @keyframes ecgFlow {
+      from { stroke-dashoffset: 420; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes ringPulse {
+      0% { transform: scale(0.8); opacity: 0.75; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+    @keyframes orbFloat {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -14px, 0); }
+    }
+    @keyframes bgDrift {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(-2%, 2%, 0) scale(1.06); }
+    }
+    @keyframes gridShift {
+      from { transform: translate3d(0, 0, 0); }
+      to { transform: translate3d(-24px, -24px, 0); }
+    }
+    @keyframes waveShift {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(1.5%, -1.5%, 0) scale(1.04); }
+    }
+    @keyframes cloudTwinkle {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.75; }
+    }
+    @keyframes crossFloat {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+      50% { transform: translate3d(0, -18px, 0) rotate(8deg); }
+    }
+    @keyframes capsuleDrift {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--rot, 10deg)); }
+      50% { transform: translate3d(0, -20px, 0) rotate(calc(var(--rot, 10deg) + 8deg)); }
+    }
+    @keyframes particlePulse {
+      0%, 100% { transform: scale(0.55); opacity: 0.2; }
+      50% { transform: scale(1.45); opacity: 0.8; }
+    }
+    @keyframes stethoFloat {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg); }
+      50% { transform: translate3d(0, -12px, 0) rotate(2deg); }
+    }
+    @keyframes stethoDraw {
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes stethoPulse {
+      0%, 100% { stroke: rgba(255, 153, 0, 0.56); }
+      50% { stroke: rgba(255, 200, 130, 0.9); }
+    }
+    @keyframes stethoHeadBeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+    @keyframes stethoWave {
+      0% { stroke-dashoffset: 90; opacity: 0.15; }
+      40% { opacity: 0.65; }
+      100% { stroke-dashoffset: 0; opacity: 0; }
     }
     .container {
       max-width: 900px;
       margin: 0 auto;
       padding: 32px 12px 48px 12px;
+      position: relative;
+      z-index: 2;
     }
     .topnav {
-      background: rgba(255,255,255,0.06);
-      backdrop-filter: blur(6px);
+      background: linear-gradient(90deg, var(--aws-navy-900), #13253d);
+      backdrop-filter: blur(8px);
       padding: 16px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       border-radius: 14px;
       margin-bottom: 28px;
-      border: 1px solid rgba(255,255,255,0.08);
+      border: 1px solid var(--aws-border);
+      box-shadow: 0 8px 20px rgba(9, 18, 31, 0.35);
     }
     .topnav .logo {
       font-size: 1.6rem;
-      color: #4ecdc4;
+      color: var(--aws-orange);
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -48,17 +349,18 @@
       .main-grid { grid-template-columns: 1fr; }
     }
     .card {
-      background: rgba(255,255,255,0.08);
+      background: linear-gradient(165deg, var(--aws-navy-800), #203654);
       border-radius: 16px;
       padding: 28px 24px;
-      border: 1px solid rgba(255,255,255,0.12);
-      box-shadow: 0 10px 30px rgba(0,0,0,0.16);
+      border: 1px solid var(--aws-border);
+      box-shadow: 0 12px 28px rgba(18, 30, 48, 0.35);
       margin-bottom: 18px;
+      color: var(--aws-text-light);
     }
     .card h2 {
       margin-top: 0;
       font-size: 1.5rem;
-      color: #fff;
+      color: #f7fbff;
     }
     .form-group {
       margin-bottom: 18px;
@@ -67,27 +369,30 @@
       display: block;
       font-weight: 600;
       margin-bottom: 7px;
-      color: #fff;
+      color: #eef3fb;
     }
     input, select, textarea {
       width: 100%;
       padding: 12px;
       border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.18);
-      background: rgba(255,255,255,0.04);
-      color: #fff;
+      border: 1px solid rgba(255,255,255,0.24);
+      background: rgba(255,255,255,0.08);
+      color: #eef3fb;
       font-size: 15px;
       box-sizing: border-box;
       margin-bottom: 2px;
     }
+    input::placeholder, textarea::placeholder {
+      color: var(--aws-text-muted);
+    }
     input:disabled, select:disabled, textarea:disabled {
       background: rgba(255,255,255,0.10);
-      color: #bbb;
+      color: #b7c2d0;
     }
     .btn {
       display: inline-block;
-      background: linear-gradient(45deg,#4ecdc4,#ff6b6b);
-      color: #fff;
+      background: linear-gradient(135deg, var(--aws-orange), var(--aws-orange-deep));
+      color: #111;
       font-weight: 700;
       border: none;
       border-radius: 10px;
@@ -98,12 +403,12 @@
       transition: background 0.2s;
     }
     .btn:active {
-      background: linear-gradient(45deg,#ff6b6b,#4ecdc4);
+      background: linear-gradient(135deg, var(--aws-orange-deep), var(--aws-orange));
     }
     .loading {
       text-align: center;
       font-size: 1.2rem;
-      color: #aaf3e9;
+      color: #4c607b;
       margin: 18px 0;
     }
     .results-section {
@@ -122,27 +427,27 @@
       border-radius: 8px;
       transition: width 0.7s;
     }
-    .risk-low { background: linear-gradient(90deg,#4ecdc4,#8bdacb); }
-    .risk-moderate { background: linear-gradient(90deg,#ffa94d,#ffcf99); }
-    .risk-high { background: linear-gradient(90deg,#ff6b6b,#ffb3b3); }
+    .risk-low { background: linear-gradient(90deg,#2f8f4e,#59b274); }
+    .risk-moderate { background: linear-gradient(90deg,#ff9900,#ffbc52); }
+    .risk-high { background: linear-gradient(90deg,#ec7211,#f09a5a); }
     .explanation-list, .recommend-list {
       margin: 0 0 0 18px;
       padding: 0;
-      color: #fff;
+      color: #eef3fb;
     }
     .recommend-list li {
       margin-bottom: 6px;
     }
     .insights-container {
       background: rgba(255,255,255,0.04);
-      border-left: 4px solid #4ecdc4;
+      border-left: 4px solid var(--aws-orange);
       border-radius: 8px;
       padding: 16px;
       margin-bottom: 12px;
     }
     .insight-item {
       padding: 10px 0;
-      color: #fff;
+      color: #eef3fb;
       line-height: 1.5;
       font-size: 0.95rem;
       border-bottom: 1px solid rgba(255,255,255,0.06);
@@ -154,7 +459,7 @@
       font-size: 1.1rem;
       font-weight: 700;
       margin: 18px 0 8px 0;
-      color: #aaf3e9;
+      color: #ffd08a;
     }
     .overall-risk-pill {
       display: inline-block;
@@ -166,35 +471,89 @@
       margin-bottom: 8px;
       color: #fff;
     }
-    .pill-low { background: #4ecdc4; }
-    .pill-moderate { background: #ffa94d; color: #222; }
-    .pill-high { background: #ff6b6b; }
+    .pill-low { background: #2f8f4e; }
+    .pill-moderate { background: #ff9900; color: #111; }
+    .pill-high { background: #ec7211; }
     .error-msg {
-      color: #ffd6d6;
-      background: rgba(255,107,107,0.13);
-      border-left: 4px solid #ff6b6b;
+      color: #ffe5d2;
+      background: rgba(236,114,17,0.16);
+      border-left: 4px solid #ec7211;
       border-radius: 8px;
       padding: 10px;
       margin: 12px 0;
     }
+    @media (prefers-reduced-motion: reduce) {
+      .heartbeat-glow,
+      .ecg-line,
+      .pulse-orb,
+      .pulse-orb::before,
+      .pulse-orb::after,
+      .medical-cross,
+      .capsule,
+      .ecg-particle,
+      .monitor-grid,
+      .depth-waves,
+      .particle-cloud,
+      .stetho-wrap,
+      .stetho-path,
+      .stetho-head,
+      .stetho-wave {
+        animation: none !important;
+      }
+    }
   </style>
 </head>
 <body>
+  <div class="heartbeat-bg" aria-hidden="true">
+    <div class="monitor-grid"></div>
+    <div class="depth-waves"></div>
+    <div class="particle-cloud"></div>
+    <div class="heartbeat-glow"></div>
+    <svg class="heartbeat-svg" viewBox="0 0 1200 1000" preserveAspectRatio="none">
+      <path class="ecg-line primary" d="M0 220 L80 220 L110 220 L130 190 L150 270 L180 120 L210 220 L360 220 L390 220 L410 200 L430 250 L450 160 L470 220 L640 220 L670 220 L690 180 L710 260 L740 140 L770 220 L980 220 L1200 220" />
+      <path class="ecg-line secondary" d="M0 640 L120 640 L145 640 L170 610 L190 700 L215 560 L245 640 L420 640 L445 640 L470 615 L490 690 L510 575 L540 640 L760 640 L785 640 L810 605 L830 700 L860 550 L890 640 L1120 640 L1200 640" />
+    </svg>
+    <div class="pulse-orb orb-1"></div>
+    <div class="pulse-orb orb-2"></div>
+    <div class="pulse-orb orb-3"></div>
+    <div class="pulse-orb orb-4"></div>
+    <div class="medical-cross cross-1"></div>
+    <div class="medical-cross cross-2"></div>
+    <div class="medical-cross cross-3"></div>
+    <div class="capsule capsule-1" style="--rot: 24deg;"></div>
+    <div class="capsule capsule-2" style="--rot: -18deg;"></div>
+    <div class="capsule capsule-3" style="--rot: 12deg;"></div>
+    <div class="ecg-particle particle-1"></div>
+    <div class="ecg-particle particle-2"></div>
+    <div class="ecg-particle particle-3"></div>
+    <div class="ecg-particle particle-4"></div>
+    <div class="ecg-particle particle-5"></div>
+    <div class="ecg-particle particle-6"></div>
+    <svg class="stetho-wrap" viewBox="0 0 320 240" aria-hidden="true">
+      <path class="stetho-path" d="M70 40 L70 102 C70 148 106 176 142 176 C178 176 214 148 214 102 L214 40 M142 176 C132 214 154 224 174 212 M174 212 C194 200 204 183 213 170" />
+      <circle class="stetho-ear" cx="70" cy="34" r="12" />
+      <circle class="stetho-ear" cx="214" cy="34" r="12" />
+      <circle class="stetho-head" cx="224" cy="166" r="13" />
+      <path class="stetho-wave" d="M238 166 Q252 160 266 166" />
+      <path class="stetho-wave" d="M240 178 Q258 188 276 178" style="animation-delay: 1.2s;" />
+    </svg>
+  </div>
   <div class="container">
     <!-- Top Navigation -->
     <div class="topnav">
       <div class="logo"><i class="fas fa-heartbeat"></i> Health Risk Dashboard</div>
       <div class="nav-links" style="display: flex; gap: 20px; align-items: center;">
+        <a href="../health/template/home.html" style="color: #eef3fb; text-decoration: none; font-weight: 600; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.06);">Dashboard</a>
         <!-- Mode Toggle -->
         <div style="display: flex; align-items: center; gap: 12px;">
-          <label style="margin: 0; color: #fff; font-weight: 600; font-size: 0.95rem;">Mode:</label>
-          <select id="mode-toggle" style="padding: 8px 14px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; color: #fff; font-weight: 600; cursor: pointer;">
+          <label style="margin: 0; color: #eef3fb; font-weight: 600; font-size: 0.95rem;">Mode:</label>
+          <select id="mode-toggle" style="padding: 8px 14px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.24); border-radius: 6px; color: #eef3fb; font-weight: 600; cursor: pointer;">
             <option value="track">Track</option>
             <option value="quick">Quick</option>
           </select>
         </div>
         <!-- View History Button -->
-        <button class="btn" style="padding: 10px 16px; font-size: 0.95rem; background: linear-gradient(45deg, #667eea, #764ba2);" onclick="openHistory()"><i class="fas fa-history"></i> View History</button>
+        <button class="btn" style="padding: 10px 16px; font-size: 0.95rem;" onclick="openHistory()"><i class="fas fa-history"></i> View History</button>
       </div>
     </div>
 
@@ -205,17 +564,17 @@
         <form id="risk-form" autocomplete="off">
           <!-- Patient Name -->
           <div class="form-group">
-            <label for="name">Patient Name <span style="color:#ffb3b3">*</span></label>
+            <label for="name">Patient Name <span style="color:#ffbc52">*</span></label>
             <input type="text" id="name" name="name" required placeholder="e.g. Rahul Sharma">
           </div>
           <!-- Age -->
           <div class="form-group">
-            <label for="age">Age <span style="color:#ffb3b3">*</span></label>
+            <label for="age">Age <span style="color:#ffbc52">*</span></label>
             <input type="number" id="age" name="age" min="1" max="120" required placeholder="e.g. 35">
           </div>
           <!-- Gender -->
           <div class="form-group">
-            <label for="gender">Gender <span style="color:#ffb3b3">*</span></label>
+            <label for="gender">Gender <span style="color:#ffbc52">*</span></label>
             <select id="gender" name="gender" required>
               <option value="">Select...</option>
               <option value="male">Male</option>
@@ -225,7 +584,7 @@
           </div>
           <!-- BMI -->
           <div class="form-group">
-            <label for="bmi">BMI <span style="color:#ffb3b3">*</span></label>
+            <label for="bmi">BMI <span style="color:#ffbc52">*</span></label>
             <input type="number" id="bmi" name="bmi" min="10" max="60" step="0.1" required placeholder="e.g. 24.5">
           </div>
           <!-- Blood Pressure (optional) -->
@@ -265,30 +624,30 @@
 
           <!-- Import Report Section -->
           <div style="border-top: 1px solid rgba(255,255,255,0.2); padding-top: 16px; margin-top: 16px;">
-            <h3 style="color: #aaf3e9; margin-top: 0; font-size: 0.95rem;">📄 Import Medical Report (Optional)</h3>
-            <p style="font-size: 0.85rem; color: rgba(255,255,255,0.7); margin: 8px 0;">Upload a PDF or text report to auto-fill your health data.</p>
+            <h3 style="color: #ffd08a; margin-top: 0; font-size: 0.95rem;">📄 Import Medical Report (Optional)</h3>
+            <p style="font-size: 0.85rem; color: rgba(231,237,246,0.8); margin: 8px 0;">Upload a PDF or text report to auto-fill your health data.</p>
             
             <!-- File Upload -->
             <div class="form-group">
               <label for="report-file">Upload Report</label>
               <div style="display: flex; gap: 10px; align-items: center;">
-                <input type="file" id="report-file" name="report-file" accept=".pdf,.txt" style="flex: 1; padding: 10px; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; background: rgba(0,0,0,0.3); color: #fff;">
+                <input type="file" id="report-file" name="report-file" accept=".pdf,.txt" style="flex: 1; padding: 10px; border: 1px solid rgba(255,255,255,0.24); border-radius: 6px; background: rgba(255,255,255,0.08); color: #eef3fb;">
                 <button type="button" id="upload-btn" class="btn" style="padding: 10px 16px; white-space: nowrap;">Upload & Parse</button>
               </div>
               <div id="upload-status" class="error-msg" style="display: none; margin-top: 8px;"></div>
             </div>
 
             <!-- Extracted Metrics Display -->
-            <div id="extracted-metrics" style="display: none; background: rgba(169, 243, 233, 0.1); border: 1px solid rgba(169, 243, 233, 0.3); border-radius: 8px; padding: 12px; margin: 12px 0;">
-              <p style="color: #aaf3e9; margin: 0 0 12px 0; font-weight: 600; font-size: 0.9rem;">✅ Metrics Extracted from Report:</p>
+            <div id="extracted-metrics" style="display: none; background: rgba(255, 153, 0, 0.12); border: 1px solid rgba(255, 153, 0, 0.4); border-radius: 8px; padding: 12px; margin: 12px 0;">
+              <p style="color: #ffd08a; margin: 0 0 12px 0; font-weight: 600; font-size: 0.9rem;">✅ Metrics Extracted from Report:</p>
               <div id="extracted-list" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.85rem;"></div>
-              <button type="button" id="clear-extracted-btn" style="margin-top: 12px; padding: 6px 12px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; color: #fff; cursor: pointer; font-size: 0.85rem;">Clear Extracted Data</button>
+              <button type="button" id="clear-extracted-btn" style="margin-top: 12px; padding: 6px 12px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.24); border-radius: 4px; color: #eef3fb; cursor: pointer; font-size: 0.85rem;">Clear Extracted Data</button>
             </div>
           </div>
 
           <!-- Family Medical History -->
           <div style="border-top: 1px solid rgba(255,255,255,0.2); padding-top: 16px; margin-top: 16px;">
-            <h3 style="color: #aaf3e9; margin-top: 0; font-size: 0.95rem;">👨‍👩‍👧 Family Medical History</h3>
+            <h3 style="color: #ffd08a; margin-top: 0; font-size: 0.95rem;">👨‍👩‍👧 Family Medical History</h3>
             
             <div class="form-group">
               <label>Heart Disease in Family</label>
@@ -389,9 +748,9 @@
     
     // Helper: Get confidence badge color
     function getConfidenceBadgeColor(confidence) {
-      if (confidence === 'High') return '#4ecdc4';
-      if (confidence === 'Medium') return '#ffa94d';
-      return '#ff6b6b';
+      if (confidence === 'High') return '#2f8f4e';
+      if (confidence === 'Medium') return '#ff9900';
+      return '#ec7211';
     }
     
     // Helper: Save current report
@@ -470,7 +829,7 @@
     function renderRiskBar(label, value, type) {
       if (value === null || value === undefined) {
         return `
-          <div style="margin-bottom:6px;font-weight:600">${label}: <span style="color:#aaf3e9">Insufficient Data</span></div>
+          <div style="margin-bottom:6px;font-weight:600">${label}: <span style="color:#ffd08a">Insufficient Data</span></div>
           <div class="risk-bar"><div class="risk-bar-inner" style="width:0%; background: #666;"></div></div>
         `;
       }
@@ -501,11 +860,11 @@
     // Helper: Render risk factors
     function renderRiskFactors(factors) {
       if (!factors || factors.length === 0) {
-        return '<div class="section-title">Risk Factors</div><p style="color: #aaf3e9;">No significant risk factors identified.</p>';
+        return '<div class="section-title">Risk Factors</div><p style="color: #ffd08a;">No significant risk factors identified.</p>';
       }
       let html = '<div class="section-title">Top Risk Factors</div><ul class="recommend-list">';
       for (const factor of factors) {
-        html += `<li><i class="fas fa-exclamation-circle" style="color: #ff6b6b; margin-right: 8px;"></i>${factor}</li>`;
+        html += `<li><i class="fas fa-exclamation-circle" style="color: #ff9900; margin-right: 8px;"></i>${factor}</li>`;
       }
       html += '</ul>';
       return html;
@@ -518,7 +877,7 @@
       }
       let html = '<div class="section-title">Recommended Healthcare Specialists</div><ul class="recommend-list">';
       for (const specialist of specialists) {
-        html += `<li><i class="fas fa-stethoscope" style="color: #4ecdc4; margin-right: 8px;"></i>${specialist}</li>`;
+        html += `<li><i class="fas fa-stethoscope" style="color: #ff9900; margin-right: 8px;"></i>${specialist}</li>`;
       }
       html += '</ul>';
       return html;
@@ -686,9 +1045,9 @@
     function showUploadStatus(message, type) {
       uploadStatus.textContent = message;
       uploadStatus.style.display = 'block';
-      uploadStatus.style.backgroundColor = type === 'error' ? 'rgba(255,107,107,0.13)' : 'rgba(76, 205, 196, 0.13)';
-      uploadStatus.style.borderLeftColor = type === 'error' ? '#ff6b6b' : '#4ecdc4';
-      uploadStatus.style.color = type === 'error' ? '#ffd6d6' : '#aaf3e9';
+      uploadStatus.style.backgroundColor = type === 'error' ? 'rgba(236,114,17,0.16)' : 'rgba(255,153,0,0.12)';
+      uploadStatus.style.borderLeftColor = type === 'error' ? '#ec7211' : '#ff9900';
+      uploadStatus.style.color = type === 'error' ? '#ffe5d2' : '#ffd08a';
     }
 
     function displayExtractedMetrics(metrics) {
@@ -702,7 +1061,7 @@
       extractedList.innerHTML = filtered.map(([key, value]) => `
         <div>
           <strong>${humanizeKey(key)}:</strong><br>
-          <span style="color: #aaf3e9;">${formatValue(value)}</span>
+          <span style="color: #ffd08a;">${formatValue(value)}</span>
         </div>
       `).join('');
       
@@ -827,7 +1186,7 @@
         
         // Show confirmation message
         const statusMsg = document.createElement('div');
-        statusMsg.style.cssText = 'background: rgba(76, 205, 196, 0.2); border: 1px solid #4ecdc4; border-radius: 8px; padding: 12px; margin: 12px 0; color: #aaf3e9; font-weight: 600;';
+        statusMsg.style.cssText = 'background: rgba(255, 153, 0, 0.14); border: 1px solid #ff9900; border-radius: 8px; padding: 12px; margin: 12px 0; color: #ffd08a; font-weight: 600;';
         
         const details = [];
         if (metrics.name) details.push(`Name: ${metrics.name}`);
@@ -959,14 +1318,14 @@
         if (currentMode === 'track') {
           let currentReportId = localStorage.getItem('current_report_id');
           allContent += '<div style="margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap;">';
-          allContent += '<button id="save-report-btn" class="btn" style="background: linear-gradient(45deg, #4ecdc4, #44af94);"><i class="fas fa-save"></i> Save Report</button>';
+          allContent += '<button id="save-report-btn" class="btn"><i class="fas fa-save"></i> Save Report</button>';
           if (currentReportId) {
-            allContent += '<button id="download-report-btn" class="btn" style="background: linear-gradient(45deg, #ff6b6b, #ee5a6f);"><i class="fas fa-download"></i> Download PDF</button>';
+            allContent += '<button id="download-report-btn" class="btn" style="background: linear-gradient(135deg, #2a3f5f, #1b2b43); color: #eef3fb;"><i class="fas fa-download"></i> Download PDF</button>';
           }
           allContent += '</div>';
         } else {
-          allContent += '<div style="margin-top: 28px; padding: 14px; background: rgba(102, 126, 234, 0.15); border-left: 4px solid #667eea; border-radius: 6px;">';
-          allContent += '<p style="margin: 0; color: #aaf3e9; font-size: 0.95rem;"><i class="fas fa-info-circle"></i> Quick mode assessment complete. Switch to <strong>Track mode</strong> to save reports and view trends.</p>';
+          allContent += '<div style="margin-top: 28px; padding: 14px; background: rgba(255, 153, 0, 0.14); border-left: 4px solid #ff9900; border-radius: 6px;">';
+          allContent += '<p style="margin: 0; color: #ffd08a; font-size: 0.95rem;"><i class="fas fa-info-circle"></i> Quick mode assessment complete. Switch to <strong>Track mode</strong> to save reports and view trends.</p>';
           allContent += '</div>';
         }
         
@@ -993,7 +1352,8 @@
                   const newBtn = document.createElement('button');
                   newBtn.id = 'download-report-btn';
                   newBtn.className = 'btn';
-                  newBtn.style.background = 'linear-gradient(45deg, #ff6b6b, #ee5a6f)';
+                  newBtn.style.background = 'linear-gradient(135deg, #2a3f5f, #1b2b43)';
+                  newBtn.style.color = '#eef3fb';
                   newBtn.innerHTML = '<i class="fas fa-download"></i> Download PDF';
                   newBtn.addEventListener('click', () => downloadReportPDF(reportId));
                   saveBtn.parentElement.appendChild(newBtn);

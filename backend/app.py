@@ -4,7 +4,11 @@ import traceback
 import sqlite3
 import time
 import uuid
+import smtplib
+import secrets
+import hashlib
 from urllib.parse import urlencode
+from email.message import EmailMessage
 from flask import Flask, request, jsonify, send_from_directory, send_file
 from flask_cors import CORS
 import numpy as np
@@ -56,6 +60,62 @@ def dashboard():
     """Serve the unified health dashboard from the backend."""
     template_dir = os.path.join(base_dir, '..', 'template')
     return send_from_directory(template_dir, 'unified-health-dashboard.html')
+
+
+@app.route('/home')
+@app.route('/health/template/home.html')
+def home_dashboard():
+    """Serve the main home dashboard page from health/template."""
+    candidates = [
+        os.path.join(base_dir, '..', 'health', 'template', 'home.html'),
+        os.path.join(base_dir, '..', 'template', 'home.html'),
+    ]
+    for candidate in candidates:
+        if os.path.exists(candidate):
+            return send_file(candidate)
+    return jsonify({"error": "home.html not found"}), 404
+
+
+def _serve_health_template(filename):
+    """Serve a page from health/template with a fallback to the top-level template folder."""
+    candidates = [
+        os.path.join(base_dir, '..', 'health', 'template', filename),
+        os.path.join(base_dir, '..', 'template', filename),
+    ]
+    for candidate in candidates:
+        if os.path.exists(candidate):
+            return send_file(candidate)
+    return jsonify({"error": f"{filename} not found"}), 404
+
+
+@app.route('/health/template/ai-disease-predictor.html')
+@app.route('/ai-disease-predictor')
+def ai_disease_predictor_page():
+    return _serve_health_template('ai-disease-predictor.html')
+
+
+@app.route('/health/template/health-risk-predictor.html')
+@app.route('/health-risk-predictor')
+def health_risk_predictor_page():
+    return _serve_health_template('health-risk-predictor.html')
+
+
+@app.route('/health/template/schedule-test.html')
+@app.route('/schedule-test')
+def schedule_test_page():
+    return _serve_health_template('schedule-test.html')
+
+
+@app.route('/health/template/book-appointment.html')
+@app.route('/book-appointment')
+def book_appointment_page():
+    return _serve_health_template('book-appointment.html')
+
+
+@app.route('/health/template/health-plan-medication.html')
+@app.route('/health-plan-medication')
+def health_plan_medication_page():
+    return _serve_health_template('health-plan-medication.html')
 
 
 # === File Upload & Parsing API ===
@@ -763,6 +823,208 @@ def load_google_oauth_config():
 
 GOOGLE_OAUTH_CONFIG = load_google_oauth_config()
 
+EMAIL_OTP_TTL_SECONDS = 600
+EMAIL_OTP_RESEND_COOLDOWN_SECONDS = 60
+EMAIL_OTP_MAX_ATTEMPTS = 5
+
+
+def _normalize_email(email_value):
+    return (email_value or '').strip().lower()
+
+
+def _generate_otp_code():
+    return f"{secrets.randbelow(1000000):06d}"
+
+
+def _hash_otp(email_value, otp_code):
+    material = f"{email_value}:{otp_code}".encode('utf-8')
+    return hashlib.sha256(material).hexdigest()
+
+
+def _cleanup_expired_email_otps():
+    now = int(time.time())
+    with sqlite3.connect(MONITOR_DB_PATH) as conn:
+        conn.execute("DELETE FROM email_otps WHERE expires_at < ?", (now,))
+        conn.commit()
+
+
+def _get_email_otp_record(email):
+    with sqlite3.connect(MONITOR_DB_PATH) as conn:
+        conn.row_factory = sqlite3.Row
+        row = conn.execute(
+            """
+            SELECT email, otp_hash, expires_at, attempts, verified, last_sent_at, verified_at
+            FROM email_otps
+            WHERE email = ?
+            """,
+            (email,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def _upsert_email_otp_record(email, otp_hash, expires_at, last_sent_at):
+    with sqlite3.connect(MONITOR_DB_PATH) as conn:
+        conn.execute(
+            """
+            INSERT INTO email_otps (email, otp_hash, expires_at, attempts, verified, last_sent_at, verified_at)
+            VALUES (?, ?, ?, 0, 0, ?, NULL)
+            ON CONFLICT(email) DO UPDATE SET
+                otp_hash = excluded.otp_hash,
+                expires_at = excluded.expires_at,
+                attempts = 0,
+                verified = 0,
+                last_sent_at = excluded.last_sent_at,
+                verified_at = NULL
+            """,
+            (email, otp_hash, expires_at, last_sent_at),
+        )
+        conn.commit()
+
+
+def _delete_email_otp_record(email):
+    with sqlite3.connect(MONITOR_DB_PATH) as conn:
+        conn.execute("DELETE FROM email_otps WHERE email = ?", (email,))
+        conn.commit()
+
+
+def _increment_email_otp_attempts(email):
+    with sqlite3.connect(MONITOR_DB_PATH) as conn:
+        conn.execute("UPDATE email_otps SET attempts = attempts + 1 WHERE email = ?", (email,))
+        conn.commit()
+
+
+def _mark_email_otp_verified(email):
+    verified_at = int(time.time())
+    with sqlite3.connect(MONITOR_DB_PATH) as conn:
+        conn.execute(
+            "UPDATE email_otps SET verified = 1, verified_at = ? WHERE email = ?",
+            (verified_at, email),
+        )
+        conn.commit()
+
+
+def _send_email_otp_via_smtp(receiver_email, otp_code):
+    smtp_host = os.environ.get('EMAIL_OTP_SMTP_HOST', 'smtp.gmail.com')
+    smtp_port = int(os.environ.get('EMAIL_OTP_SMTP_PORT', '587'))
+    sender_email = os.environ.get('EMAIL_OTP_SENDER')
+    sender_password = os.environ.get('EMAIL_OTP_PASSWORD')
+
+    if not sender_email or not sender_password:
+        raise ValueError('EMAIL_OTP_SENDER and EMAIL_OTP_PASSWORD must be configured in environment.')
+
+    msg = EmailMessage()
+    msg['Subject'] = 'AI Healthcare Email OTP'
+    msg['From'] = sender_email
+    msg['To'] = receiver_email
+    msg.set_content(
+        f"Your AI Healthcare verification code is: {otp_code}\n\n"
+        f"This OTP is valid for {EMAIL_OTP_TTL_SECONDS // 60} minutes.\n"
+        "If you did not request this code, please ignore this email."
+    )
+
+    with smtplib.SMTP(smtp_host, smtp_port, timeout=30) as server:
+        server.starttls()
+        server.login(sender_email, sender_password)
+        server.send_message(msg)
+
+
+@app.route('/auth/email-otp/send', methods=['POST'])
+def send_email_otp():
+    """Send 6-digit OTP to user's email via SMTP."""
+    payload = request.get_json() or {}
+    email = _normalize_email(payload.get('email'))
+
+    if not email or '@' not in email:
+        return jsonify({'error': 'Valid email is required'}), 400
+
+    _cleanup_expired_email_otps()
+    now = int(time.time())
+    existing = _get_email_otp_record(email)
+
+    if existing and int(existing.get('last_sent_at', 0)) + EMAIL_OTP_RESEND_COOLDOWN_SECONDS > now:
+        wait_for = int(existing.get('last_sent_at', 0)) + EMAIL_OTP_RESEND_COOLDOWN_SECONDS - now
+        return jsonify({'error': f'Please wait {wait_for}s before requesting another OTP.'}), 429
+
+    otp_code = _generate_otp_code()
+    otp_hash = _hash_otp(email, otp_code)
+    expires_at = now + EMAIL_OTP_TTL_SECONDS
+
+    try:
+        _send_email_otp_via_smtp(email, otp_code)
+        _upsert_email_otp_record(email, otp_hash, expires_at, now)
+        print(f"[OK] Email OTP sent to {email}")
+    except Exception as exc:
+        print(f"[ERROR] Email OTP send failed for {email}: {exc}")
+        return jsonify({'error': f'Failed to send OTP email: {str(exc)}'}), 500
+
+    response = {'success': True, 'message': 'Email OTP sent successfully'}
+    if os.environ.get('EMAIL_OTP_DEBUG', '').strip().lower() in ('1', 'true', 'yes'):
+        response['debug_otp'] = otp_code
+    return jsonify(response)
+
+
+@app.route('/auth/email-otp/verify', methods=['POST'])
+def verify_email_otp():
+    """Verify submitted email OTP and mark email as verified for signup."""
+    payload = request.get_json() or {}
+    email = _normalize_email(payload.get('email'))
+    otp_code = (payload.get('otp') or '').strip()
+
+    if not email or '@' not in email:
+        return jsonify({'error': 'Valid email is required'}), 400
+    if not otp_code or not otp_code.isdigit() or len(otp_code) != 6:
+        return jsonify({'error': 'OTP must be a 6-digit code'}), 400
+
+    _cleanup_expired_email_otps()
+    entry = _get_email_otp_record(email)
+    if not entry:
+        return jsonify({'error': 'No active OTP found. Please request OTP again.'}), 400
+
+    if int(entry.get('expires_at', 0)) < int(time.time()):
+        _delete_email_otp_record(email)
+        return jsonify({'error': 'OTP has expired. Please request a new one.'}), 400
+
+    attempts = int(entry.get('attempts', 0))
+    if attempts >= EMAIL_OTP_MAX_ATTEMPTS:
+        _delete_email_otp_record(email)
+        return jsonify({'error': 'Too many failed attempts. Please request a new OTP.'}), 429
+
+    if _hash_otp(email, otp_code) != entry.get('otp_hash'):
+        _increment_email_otp_attempts(email)
+        return jsonify({'error': 'Invalid OTP'}), 400
+
+    _mark_email_otp_verified(email)
+    return jsonify({'success': True, 'message': 'Email OTP verified'})
+
+
+def is_email_otp_verified(email_value):
+    """Check if email OTP has been verified and is still valid."""
+    email = _normalize_email(email_value)
+    entry = _get_email_otp_record(email)
+    if not entry:
+        return False
+    if int(entry.get('expires_at', 0)) < int(time.time()):
+        _delete_email_otp_record(email)
+        return False
+    return bool(entry.get('verified', False))
+
+
+@app.route('/auth/email-otp/consume', methods=['POST'])
+def consume_email_otp():
+    """Consume and delete a verified email OTP after successful account creation."""
+    payload = request.get_json() or {}
+    email = _normalize_email(payload.get('email'))
+
+    if not email or '@' not in email:
+        return jsonify({'error': 'Valid email is required'}), 400
+
+    _cleanup_expired_email_otps()
+    if not is_email_otp_verified(email):
+        return jsonify({'error': 'No verified OTP available for this email'}), 400
+
+    _delete_email_otp_record(email)
+    return jsonify({'success': True, 'message': 'Verified OTP consumed successfully'})
+
 
 def _extract_google_fit_values(fit_response):
     """Extract numeric fpVal values from Google Fit aggregate response buckets."""
@@ -890,6 +1152,19 @@ def init_monitor_db():
                 probability REAL,
                 risk_level TEXT,
                 alert_message TEXT
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS email_otps (
+                email TEXT PRIMARY KEY,
+                otp_hash TEXT NOT NULL,
+                expires_at INTEGER NOT NULL,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                verified INTEGER NOT NULL DEFAULT 0,
+                last_sent_at INTEGER NOT NULL,
+                verified_at INTEGER
             )
             """
         )
