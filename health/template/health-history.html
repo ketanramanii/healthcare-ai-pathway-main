@@ -363,13 +363,19 @@
       chartsContainer.style.display = 'block';
       chartsPlaceholder.style.display = 'none';
 
-      // Sort reports by date (oldest first)
-      const sortedReports = [...reports].reverse();
+      // Sort reports by date (oldest first) - properly by timestamp
+      const sortedReports = [...reports].sort((a, b) => {
+        return new Date(a.created_at) - new Date(b.created_at);
+      });
 
-      // Prepare data for each chart
+      // Prepare data for each chart with proper date labels
       const labels = sortedReports.map((r, i) => {
         const date = new Date(r.created_at);
-        return `${date.getMonth() + 1}/${date.getDate()}`;
+        const month = date.getMonth() + 1;
+        const day = date.getDate();
+        const hour = date.getHours().toString().padStart(2, '0');
+        const min = date.getMinutes().toString().padStart(2, '0');
+        return `${month}/${day} ${hour}:${min}`;
       });
 
       // Risk Score Chart
@@ -382,7 +388,7 @@
       // Glucose Chart
       const glucoseData = {
         labels: labels,
-        values: sortedReports.map(r => r.user_glucose || 0)
+        values: sortedReports.map(r => r.glucose || 0)
       };
       createLineChart('glucoseChart', 'Glucose Level (mg/dL)', glucoseData, '#ffa94d', 'rgba(255, 169, 77, 0.1)');
 
@@ -390,8 +396,8 @@
       const bpData = {
         labels: labels,
         values: sortedReports.map(r => {
-          if (!r.user_bp) return 0;
-          const bp = String(r.user_bp);
+          if (!r.blood_pressure) return 0;
+          const bp = String(r.blood_pressure);
           return parseFloat(bp.split('/')[0]) || 0;
         })
       };
@@ -400,7 +406,7 @@
       // BMI Chart
       const bmiData = {
         labels: labels,
-        values: sortedReports.map(r => r.user_bmi || 0)
+        values: sortedReports.map(r => r.bmi || 0)
       };
       createLineChart('bmiChart', 'BMI (kg/m²)', bmiData, '#a8dadc', 'rgba(168, 218, 220, 0.1)');
     }
@@ -436,7 +442,11 @@
       
       const heartRisk = formatRiskValue(report.heart_risk);
       const diabetesRisk = formatRiskValue(report.diabetes_risk);
-      const overallRisk = report.overall_risk || 'Unknown';
+      // Handle numeric overall_risk values
+      const overallRiskValue = report.overall_risk;
+      const overallRisk = typeof overallRiskValue === 'number' 
+        ? (overallRiskValue >= 0.6 ? 'High' : overallRiskValue >= 0.3 ? 'Moderate' : 'Low')
+        : (overallRiskValue || 'Unknown');
       
       return `
         <div class="report-item">
@@ -497,9 +507,9 @@
         const value = comparison[trend.key];
         if (!value) continue;
         
-        const isPositive = value.startsWith('-');
-        const arrow = isPositive ? '↓' : '↑';
-        const arrowClass = isPositive ? 'trend-down' : 'trend-up';
+        const isNegative = value.startsWith('-');
+        const arrow = isNegative ? '↓' : '↑';
+        const arrowClass = isNegative ? 'trend-down' : 'trend-up';
         
         html += `
           <div class="trend-item">
@@ -586,22 +596,62 @@
         // Render charts for all reports
         renderCharts(reports);
 
-        // Load trends from the last two reports
+        // Load trends from reports - find first pair with different values
         if (reports.length >= 2) {
-          const lastReport = reports[0]; // Most recent
-          const secondLastReport = reports[1]; // Previous
-
-          // Fetch comparison from backend for the most recent pair
-          try {
-            const comparisonResponse = await fetch(BACKEND_URL + `/api/compare-reports?user_id=${encodeURIComponent(userId)}`);
-            if (comparisonResponse.ok) {
-              const compData = await comparisonResponse.json();
-              trendsContent.innerHTML = renderTrends(lastReport, compData.comparison);
-            } else {
-              trendsContent.innerHTML = renderTrends(lastReport, null);
+          // Sort by date to find chronologically
+          const sortedByDate = [...reports].sort((a, b) => 
+            new Date(a.created_at) - new Date(b.created_at)
+          );
+          
+          // Find last two reports with different risk scores
+          let lastReport = null;
+          let previousReport = null;
+          
+          for (let i = sortedByDate.length - 1; i > 0; i--) {
+            lastReport = sortedByDate[i];
+            
+            // Look backwards to find a report with different risk score
+            for (let j = i - 1; j >= 0; j--) {
+              const candidate = sortedByDate[j];
+              if (candidate.risk_score !== lastReport.risk_score) {
+                previousReport = candidate;
+                break;
+              }
             }
-          } catch (err) {
-            console.error('Error fetching comparison:', err);
+            
+            if (previousReport) break;
+          }
+          
+          // Calculate comparison locally
+          let comparison = null;
+          if (lastReport && previousReport) {
+            comparison = {};
+            
+            const lastRisk = (lastReport.risk_score || 0);
+            const prevRisk = (previousReport.risk_score || 0);
+            if (lastRisk !== prevRisk) {
+              const delta = ((lastRisk - prevRisk) * 100).toFixed(0);
+              comparison.risk_change = `${delta > 0 ? '+' : ''}${delta}%`;
+            }
+            
+            const lastGlucose = (lastReport.glucose || 0);
+            const prevGlucose = (previousReport.glucose || 0);
+            if (lastGlucose !== prevGlucose) {
+              const delta = (lastGlucose - prevGlucose).toFixed(0);
+              comparison.glucose_change = `${delta > 0 ? '+' : ''}${delta}`;
+            }
+            
+            const lastBmi = (lastReport.bmi || 0);
+            const prevBmi = (previousReport.bmi || 0);
+            if (lastBmi !== prevBmi) {
+              const delta = (lastBmi - prevBmi).toFixed(1);
+              comparison.bmi_change = `${delta > 0 ? '+' : ''}${delta}`;
+            }
+          }
+          
+          if (comparison && Object.keys(comparison).length > 0) {
+            trendsContent.innerHTML = renderTrends(lastReport, comparison);
+          } else {
             trendsContent.innerHTML = renderTrends(lastReport, null);
           }
         } else if (reports.length === 1) {

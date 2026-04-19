@@ -10,8 +10,7 @@ The application now uses a **single Unified Health Dashboard** for all health ri
 ### ✅ Consolidated Into Single Interface
 - **Unified Dashboard** (`unified-health-dashboard.html`) - Now the primary interface
 - ✅ Diabetes risk prediction
-- ✅ Heart disease risk prediction  
-- ✅ Skin disease prediction
+- ✅ Heart disease risk prediction
 
 ### ❌ Removed (No Longer Needed)
 - ❌ `diabetes-risk-predictor.html` - Deleted
@@ -43,13 +42,12 @@ The form now has:
 - All extracted metrics pre-filled
 - Diabetes prediction model
 - Heart disease prediction model
-- Skin disease prediction model
 
 Just click **"Predict Risk"** to get results for all diseases at once!
 
 ### Step 5: View Results
 - See comprehensive risk assessment
-- Scoring for: Diabetes, Heart Disease, Skin Condition
+- Scoring for: Diabetes, Heart Disease
 - Recommendations for each condition
 - Historical tracking of predictions
 

@@ -791,10 +791,80 @@
       link.click();
     }
 
+    // ✅ NEW: Helper to load and display historical reports
+    async function loadAndDisplayHistoricalReports() {
+      const userId = localStorage.getItem('user_id');
+      if (!userId) return;
+      
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/get-reports?user_id=${encodeURIComponent(userId)}`);
+        const data = await res.json();
+        
+        if (data.reports && data.reports.length > 0) {
+          displayHistoricalReports(data.reports);
+        }
+      } catch (err) {
+        console.error('Error loading historical reports:', err);
+      }
+    }
+
+    // ✅ NEW: Display historical reports in a timeline
+    function displayHistoricalReports(reports) {
+      // Find or create history section
+      let historySection = document.getElementById('report-history');
+      if (!historySection) {
+        // Create section after results
+        historySection = document.createElement('div');
+        historySection.id = 'report-history';
+        historySection.style.cssText = 'margin-top: 40px; padding: 20px; background: rgba(15,27,45,0.06); border-radius: 12px; border: 1px solid rgba(255,255,255,0.08);';
+        resultsCard.parentElement.insertBefore(historySection, resultsCard.nextElementSibling);
+      }
+
+      let html = '<div class="section-title"><i class="fas fa-history"></i> Report History</div>';
+      html += '<div style="display: grid; gap: 12px;">';
+      
+      for (const report of reports.slice(0, 10)) {
+        const date = new Date(report.created_at);
+        const dateStr = date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+        
+        const heartRisk = report.heart_risk ? Math.round(report.heart_risk * 100) : '-';
+        const diabetesRisk = report.diabetes_risk ? Math.round(report.diabetes_risk * 100) : '-';
+        const overallRisk = report.overall_risk || 'Unknown';
+        
+        html += `
+          <div style="background: rgba(255,255,255,0.02); padding: 12px; border-radius: 8px; border-left: 4px solid #ff9900;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <div style="font-weight: 600; color: #ffd08a;">${dateStr}</div>
+                <div style="font-size: 0.9rem; color: rgba(255,255,255,0.7);">
+                  Heart: ${heartRisk}% | Diabetes: ${diabetesRisk}% | Overall: ${overallRisk}
+                </div>
+              </div>
+              <button onclick="downloadReportPDF(${report.id})" style="background: #ff9900; color: #1a1a2e; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                <i class="fas fa-download"></i> PDF
+              </button>
+            </div>
+          </div>
+        `;
+      }
+      
+      html += '</div>';
+      historySection.innerHTML = html;
+      historySection.style.display = 'block';
+    }
+
     // Helper: Open history page with user_id parameter
     function openHistory() {
       const userId = localStorage.getItem('user_id') || '';
-      window.location.href = `http://127.0.0.1:5501/template/health-history.html?user_id=${encodeURIComponent(userId)}`;
+      window.location.href = `http://127.0.0.1:5000/health-history?user_id=${encodeURIComponent(userId)}`;
+    }
+
+    // Helper: Download report as PDF
+    function downloadReportPDF(reportId) {
+      const link = document.createElement('a');
+      link.href = BACKEND_URL + `/api/download-report/${reportId}`;
+      link.download = `health_report_${reportId}.pdf`;
+      link.click();
     }
 
     // Helper: Build user data object for API
@@ -845,6 +915,17 @@
 
     // Helper: Render overall risk pill
     function renderOverallPill(risk) {
+      // Handle numeric risk values (from refactored engine)
+      if (typeof risk === 'number') {
+        let category = 'Low';
+        if (risk >= 0.6) category = 'High';
+        else if (risk >= 0.3) category = 'Moderate';
+        let pillClass = 'pill-low';
+        if (category === 'High') pillClass = 'pill-high';
+        else if (category === 'Moderate') pillClass = 'pill-moderate';
+        return `<span class="overall-risk-pill ${pillClass}">${category} Overall Risk</span>`;
+      }
+      // Handle string values (for backward compatibility)
       let pillClass = 'pill-low';
       if (risk === 'High') pillClass = 'pill-high';
       else if (risk === 'Moderate') pillClass = 'pill-moderate';
@@ -911,9 +992,14 @@
       }
       
       // Specialist suggestion
-      if (risks.overall_risk === 'High') {
+      // Handle both numeric and string overall_risk values
+      const overallRiskCategory = typeof risks.overall_risk === 'number' 
+        ? (risks.overall_risk >= 0.6 ? 'High' : risks.overall_risk >= 0.3 ? 'Moderate' : 'Low')
+        : risks.overall_risk;
+      
+      if (overallRiskCategory === 'High') {
         recs.push('Consult a healthcare professional or specialist for further evaluation.');
-      } else if (risks.overall_risk === 'Moderate') {
+      } else if (overallRiskCategory === 'Moderate') {
         recs.push('Consider a preventive checkup with your doctor.');
       }
       
@@ -924,7 +1010,8 @@
     }
 
     // --- Restore Metrics from localStorage on Page Load --- //
-    window.addEventListener('load', function() {
+    window.addEventListener('load', async function() {
+      // Restore extracted metrics if available
       const savedMetricsJSON = localStorage.getItem('healthMetrics');
       if (savedMetricsJSON) {
         try {
@@ -952,6 +1039,25 @@
           }
         } catch (err) {
           console.error('Error restoring saved metrics:', err);
+        }
+      }
+      
+      // ✅ NEW: Load historical reports on page initialization
+      const userId = localStorage.getItem('user_id');
+      if (userId && currentMode === 'track') {
+        try {
+          console.log(`Loading historical reports for user: ${userId}`);
+          const res = await fetch(`${BACKEND_URL}/api/get-reports?user_id=${encodeURIComponent(userId)}`);
+          const data = await res.json();
+          
+          if (data.reports && data.reports.length > 0) {
+            console.log(`[OK] Loaded ${data.reports.length} historical reports`);
+            displayHistoricalReports(data.reports);
+          } else {
+            console.log('No historical reports found for this user');
+          }
+        } catch (err) {
+          console.warn('Error loading historical reports:', err);
         }
       }
     });
@@ -1000,6 +1106,10 @@
 
       const formData = new FormData();
       formData.append('file', file);
+      // ✅ NEW: Include user_id with upload
+      const userId = localStorage.getItem('user_id') || `user_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      formData.append('user_id', userId);
+      localStorage.setItem('user_id', userId);
 
       try {
         const response = await fetch(BACKEND_URL + '/api/parse-report', {
@@ -1025,7 +1135,11 @@
 
         // Display extracted metrics
         displayExtractedMetrics(data.metrics);
-        showUploadStatus(`Successfully extracted ${Object.keys(data.metrics).filter(k => k !== 'extracted_text_preview' && k !== 'error').length} metrics`, 'success');
+        // ✅ NEW: Show upload_id if saved
+        const uploadMsg = data.upload_id 
+          ? `✓ Successfully extracted ${Object.keys(data.metrics).filter(k => k !== 'extracted_text_preview' && k !== 'error').length} metrics (saved to database)`
+          : `Successfully extracted ${Object.keys(data.metrics).filter(k => k !== 'extracted_text_preview' && k !== 'error').length} metrics`;
+        showUploadStatus(uploadMsg, 'success');
         
         // Auto-fill form fields
         autofillFormFields(data.metrics);
@@ -1258,11 +1372,58 @@
         const message = data.message || '';
         const insights = Array.isArray(data.insights) ? data.insights : [];
         lastRiskScore = data.risk_score ?? null;
+        
+        // ✅ NEW: Extract data quality info from response
+        const dataQuality = data.data_quality || {};
+        const confidence = dataQuality.confidence || 'UNKNOWN';
+        const missingFeatures = dataQuality.missing_features || [];
+        const qualityLevel = dataQuality.quality || 'FAIR';
+        const qualityRecommendation = dataQuality.recommendation || '';
+        
         let html = '';
+        
+        // ✅ NEW: Data Quality Banner (before Risk Assessment)
+        if (confidence === 'LOW' || qualityLevel === 'POOR') {
+          html += `
+            <div style="margin-bottom: 16px; padding: 14px; background: rgba(255, 107, 107, 0.15); border-left: 4px solid #ff6b6b; border-radius: 6px;">
+              <p style="margin: 0 0 8px 0; color: #ff6b6b; font-weight: 600; font-size: 0.95rem;">
+                <i class="fas fa-exclamation-triangle"></i> Limited Data Warning
+              </p>
+              <p style="margin: 0 0 8px 0; color: rgba(255,255,255,0.8); font-size: 0.9rem;">
+                ⚠️ ${qualityRecommendation}
+              </p>
+              <p style="margin: 0; color: rgba(255,255,255,0.7); font-size: 0.85rem;">
+                Missing: ${missingFeatures.join(', ') || 'None detected'}
+              </p>
+            </div>
+          `;
+        } else if (confidence === 'MEDIUM' || qualityLevel === 'FAIR') {
+          html += `
+            <div style="margin-bottom: 16px; padding: 14px; background: rgba(255, 193, 7, 0.15); border-left: 4px solid #ffc107; border-radius: 6px;">
+              <p style="margin: 0 0 8px 0; color: #ffc107; font-weight: 600; font-size: 0.95rem;">
+                <i class="fas fa-info-circle"></i> Moderate Data Completeness
+              </p>
+              <p style="margin: 0; color: rgba(255,255,255,0.8); font-size: 0.9rem;">
+                💡 ${qualityRecommendation}
+              </p>
+            </div>
+          `;
+        }
         
         // Risk Assessment Section
         html += '<div style="border-bottom: 2px solid rgba(255,255,255,0.1); padding-bottom: 18px;">';
         html += '<div class="section-title">Risk Assessment Summary</div>';
+        
+        // ✅ NEW: Add confidence badge from API response
+        if (dataQuality.confidence) {
+          let badgeColor = '#2f8f4e';
+          if (dataQuality.confidence === 'MEDIUM') badgeColor = '#ff9900';
+          if (dataQuality.confidence === 'LOW') badgeColor = '#ff6b6b';
+          html += `<span style="display: inline-block; background: ${badgeColor}; color: #fff; padding: 6px 14px; border-radius: 20px; font-size: 0.9rem; font-weight: 600; margin-bottom: 12px;">
+            ✓ Confidence: ${dataQuality.confidence} (${(dataQuality.confidence_score * 100).toFixed(0)}%)
+          </span>`;
+        }
+        
         if ('heart_risk' in risks) html += renderRiskBar('Heart Risk', risks.heart_risk, 'heart');
         if ('diabetes_risk' in risks) html += renderRiskBar('Diabetes Risk', risks.diabetes_risk, 'diabetes');
         if ('overall_risk' in risks) html += renderOverallPill(risks.overall_risk);
@@ -1314,15 +1475,41 @@
           allContent += '<div style="margin-top: 18px;">' + renderRecommendations(risks) + '</div>';
         }
         
-        // Action Buttons (only for Track mode)
+        // ✅ NEW: Suggest uploading medical report if data is incomplete
+        if (confidence === 'LOW' || confidence === 'MEDIUM') {
+          allContent += `
+            <div style="margin-top: 28px; padding: 16px; background: rgba(66, 164, 161, 0.15); border-left: 4px solid #42a4a1; border-radius: 6px;">
+              <p style="margin: 0 0 10px 0; color: #42a4a1; font-weight: 600; font-size: 0.95rem;">
+                <i class="fas fa-file-upload"></i> Improve Prediction Accuracy
+              </p>
+              <p style="margin: 0 0 12px 0; color: rgba(255,255,255,0.8); font-size: 0.9rem;">
+                Upload your medical report or lab results for a more accurate assessment.
+              </p>
+              <button type="button" style="background: #42a4a1; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.9rem;">
+                <i class="fas fa-cloud-upload-alt"></i> Upload Medical Report
+              </button>
+            </div>
+          `;
+        }
+        
+        // ✅ NEW: Auto-save in track mode
         if (currentMode === 'track') {
-          let currentReportId = localStorage.getItem('current_report_id');
-          allContent += '<div style="margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap;">';
-          allContent += '<button id="save-report-btn" class="btn"><i class="fas fa-save"></i> Save Report</button>';
-          if (currentReportId) {
-            allContent += '<button id="download-report-btn" class="btn" style="background: linear-gradient(135deg, #2a3f5f, #1b2b43); color: #eef3fb;"><i class="fas fa-download"></i> Download PDF</button>';
+          // Save report and provide action buttons
+          const reportId = await saveReport(userData, risks, explanations);
+          if (reportId) {
+            allContent += '<div style="margin-top: 28px; padding: 12px; background: rgba(255, 153, 0, 0.14); border-left: 4px solid #ff9900; border-radius: 6px;">';
+            allContent += '<p style="margin: 0; color: #ffd08a;"><i class="fas fa-check-circle"></i> <strong>Report saved!</strong></p>';
+            allContent += '</div>';
+            
+            allContent += '<div style="margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap;">';
+            allContent += `<button id="download-report-btn" class="btn" style="background: linear-gradient(135deg, #2a3f5f, #1b2b43); color: #eef3fb;"><i class="fas fa-download"></i> Download PDF</button>`;
+            allContent += `<button id="view-history-btn" class="btn" style="background: linear-gradient(135deg, #42a4a1, #2a7f7c);"><i class="fas fa-history"></i> View History</button>`;
+            allContent += '</div>';
+          } else {
+            allContent += '<div style="margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap;">';
+            allContent += '<button id="save-report-btn" class="btn"><i class="fas fa-save"></i> Save Report</button>';
+            allContent += '</div>';
           }
-          allContent += '</div>';
         } else {
           allContent += '<div style="margin-top: 28px; padding: 14px; background: rgba(255, 153, 0, 0.14); border-left: 4px solid #ff9900; border-radius: 6px;">';
           allContent += '<p style="margin: 0; color: #ffd08a; font-size: 0.95rem;"><i class="fas fa-info-circle"></i> Quick mode assessment complete. Switch to <strong>Track mode</strong> to save reports and view trends.</p>';
@@ -1336,8 +1523,32 @@
         
         resultsCard.style.display = 'block';
         
-        // Add event listeners for action buttons (Track mode only)
+        // Add event listeners for action buttons
         if (currentMode === 'track') {
+          const downloadBtn = document.getElementById('download-report-btn');
+          if (downloadBtn) {
+            downloadBtn.addEventListener('click', function() {
+              const reportId = localStorage.getItem('current_report_id');
+              if (reportId) {
+                downloadReportPDF(reportId);
+              }
+            });
+          }
+          
+          const viewHistoryBtn = document.getElementById('view-history-btn');
+          if (viewHistoryBtn) {
+            viewHistoryBtn.addEventListener('click', function() {
+              // Scroll to history section or reload reports
+              const historySection = document.getElementById('report-history');
+              if (historySection) {
+                historySection.scrollIntoView({ behavior: 'smooth' });
+              } else {
+                // Reload reports if section doesn't exist yet
+                loadAndDisplayHistoricalReports();
+              }
+            });
+          }
+          
           const saveBtn = document.getElementById('save-report-btn');
           if (saveBtn) {
             saveBtn.addEventListener('click', async function() {
@@ -1346,28 +1557,6 @@
               const reportId = await saveReport(userData, risks, explanations);
               if (reportId) {
                 saveBtn.innerHTML = '<i class="fas fa-check"></i> Saved!';
-                // Show download button
-                const downloadBtn = document.getElementById('download-report-btn');
-                if (!downloadBtn) {
-                  const newBtn = document.createElement('button');
-                  newBtn.id = 'download-report-btn';
-                  newBtn.className = 'btn';
-                  newBtn.style.background = 'linear-gradient(135deg, #2a3f5f, #1b2b43)';
-                  newBtn.style.color = '#eef3fb';
-                  newBtn.innerHTML = '<i class="fas fa-download"></i> Download PDF';
-                  newBtn.addEventListener('click', () => downloadReportPDF(reportId));
-                  saveBtn.parentElement.appendChild(newBtn);
-                }
-              }
-            });
-          }
-          
-          const downloadBtn = document.getElementById('download-report-btn');
-          if (downloadBtn) {
-            downloadBtn.addEventListener('click', function() {
-              const reportId = localStorage.getItem('current_report_id');
-              if (reportId) {
-                downloadReportPDF(reportId);
               }
             });
           }

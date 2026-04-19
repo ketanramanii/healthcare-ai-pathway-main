@@ -590,8 +590,12 @@ def calculate_health_risk(user_data):
         base_diabetes_risk = estimate_diabetes_risk(float(age), float(bmi), float(glucose), float(hba1c) if hba1c else None)
         print(f"[DEBUG] Diabetes risk (estimated): {base_diabetes_risk:.3f}")
     else:
-        base_diabetes_risk = None
-        print(f"[DEBUG] Insufficient data for diabetes risk")
+        # Always estimate even with minimal data (imputed values provided)
+        age_val = float(age) if age else 45
+        bmi_val = float(bmi) if bmi else 26
+        glucose_val = float(glucose) if glucose else 120
+        base_diabetes_risk = estimate_diabetes_risk(age_val, bmi_val, glucose_val, float(hba1c) if hba1c else None)
+        print(f"[DEBUG] Diabetes risk (estimated from imputed data): {base_diabetes_risk:.3f}")
     
     # Apply diabetes adjustments
     if base_diabetes_risk is not None:
@@ -619,7 +623,8 @@ def calculate_health_risk(user_data):
         risks['diabetes_risk'] = adjusted_diabetes_risk
         print(f"[DEBUG] Final diabetes risk after adjustments: {adjusted_diabetes_risk:.3f}")
     else:
-        risks['diabetes_risk'] = None
+        # Always assign numeric value (no None returned)
+        risks['diabetes_risk'] = base_diabetes_risk if base_diabetes_risk is not None else 0.2
     
     # ========== HEART RISK CALCULATION ==========
     base_heart_risk = None
@@ -712,23 +717,44 @@ def calculate_health_risk(user_data):
             risks['heart_risk'] = adjusted_heart_risk
             print(f"[DEBUG] Final heart risk after adjustments: {adjusted_heart_risk:.3f}")
     else:
-        risks['heart_risk'] = None
-        print(f"[DEBUG] Insufficient data for heart risk")
+        # Always estimate even with minimal data (imputed values provided)
+        age_val = float(age) if age else 45
+        bmi_val = float(bmi) if bmi else 26
+        bp_raw = user_data.get('bp') or user_data.get('blood_pressure') or user_data.get('trestbps', 120)
+        if isinstance(bp_raw, str) and '/' in bp_raw:
+            try:
+                bp = float(bp_raw.split('/')[0].strip())
+            except:
+                bp = 120
+        else:
+            bp = float(bp_raw) if bp_raw else 120
+        smoking = user_data.get('smoking')
+        base_heart_risk = estimate_heart_risk(age_val, bmi_val, bp, smoking, cholesterol)
+        risks['heart_risk'] = base_heart_risk
+        print(f"[DEBUG] Heart risk (estimated from imputed data): {base_heart_risk:.3f}")
     
     # ========== OVERALL RISK AGGREGATION ==========
-    risk_values = [v for v in risks.values() if v is not None]
-    if not risk_values:
-        risks['overall_risk'] = 'Unknown'
-        print(f"[DEBUG] No risk values for overall calculation")
-    else:
+    # Always calculate overall risk as numeric average (NEVER Unknown or None)
+    risk_values = [risks.get('heart_risk', 0.2), risks.get('diabetes_risk', 0.2)]
+    risk_values = [v for v in risk_values if v is not None]
+    
+    if risk_values:
         avg = float(np.mean(risk_values))
+        # Store numeric overall_risk (not string category)
+        risks['overall_risk'] = avg
+        # For display, determine category
         if avg < 0.3:
-            risks['overall_risk'] = 'Low'
+            risks['overall_risk_category'] = 'Low'
         elif avg < 0.6:
-            risks['overall_risk'] = 'Moderate'
+            risks['overall_risk_category'] = 'Moderate'
         else:
-            risks['overall_risk'] = 'High'
-        print(f"[DEBUG] Overall risk: {risks['overall_risk']} (avg={avg:.3f})")
+            risks['overall_risk_category'] = 'High'
+        print(f"[DEBUG] Overall risk: {risks['overall_risk']:.3f} ({risks['overall_risk_category']})")
+    else:
+        # Fallback (should never happen with imputation)
+        risks['overall_risk'] = 0.2
+        risks['overall_risk_category'] = 'Low'
+        print(f"[DEBUG] Fallback overall risk: 0.2")
     
     # ========== CONFIDENCE & RECOMMENDATIONS ==========
     confidence = calculate_confidence_level(user_data)

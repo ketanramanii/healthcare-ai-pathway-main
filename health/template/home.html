@@ -450,8 +450,8 @@
   <div id="particles-js"></div>
   <nav class="topnav">
     <i class="fas fa-user-md logo"></i>
-    <a href="http://127.0.0.1:8000/home.html">Home</a>
-    <a href="http://127.0.0.1:8000/unified-health-dashboard.html">Unified Health Dashboard</a>
+    <a href="http://127.0.0.1:5000/home">Home</a>
+    <a href="http://127.0.0.1:5000/dashboard">Unified Health Dashboard</a>
     <div class="user-info">
       <div class="user-avatar" id="userAvatar">U</div>
       <span style="color: white;" id="userName">User</span>
@@ -875,7 +875,7 @@
             <div class="record-description">Condition-based meal suggestions personalized for you.</div>
           </div>
           <div class="action-buttons">
-            <button class="btn btn-primary" onclick="window.location.href='http://127.0.0.1:8000/health-plan-medication.html'">Open Health Assistant</button>
+            <button class="btn btn-primary" onclick="window.location.href='http://127.0.0.1:5000/health-plan-medication'">Open Health Assistant</button>
             <button class="btn btn-secondary" onclick="viewHealthTips()">Health Tips</button>
           </div>
         </div>
@@ -892,10 +892,10 @@
         <h4>AI Diagnosis</h4>
         <p>ML-powered disease prediction from symptoms</p>
       </div>
-      <div class="quick-action" onclick="window.location.href='http://127.0.0.1:8000/health-risk-predictor.html'">
+      <div class="quick-action" onclick="window.location.href='http://127.0.0.1:5000/dashboard'">
         <i class="fas fa-heartbeat"></i>
         <h4>Health Risk Predictor</h4>
-        <p>Open the dedicated health risk prediction tool</p>
+        <p>Open the unified health prediction dashboard</p>
       </div>
       <div class="quick-action" onclick="medicationReminder()">
         <i class="fas fa-pills"></i>
@@ -1790,7 +1790,7 @@
         console.log('Stored metrics:', JSON.parse(localStorage.getItem('healthMetrics') || '{}'));
         // Redirect to unified dashboard with metrics
         setTimeout(() => {
-          window.location.href = 'http://127.0.0.1:8000/unified-health-dashboard.html';
+          window.location.href = 'http://127.0.0.1:5000/dashboard';
         }, 500);
       }
     }
@@ -2121,11 +2121,11 @@
       alert('Liver Disease Predictor - Coming Soon!\nThis will use Neural Network.');
     }
 
-    function medicationReminder() { window.location.href = 'http://127.0.0.1:8000/health-plan-medication.html'; }
+    function medicationReminder() { window.location.href = 'http://127.0.0.1:5000/health-plan-medication'; }
     function healthTips() { alert('Loading personalized health tips...'); }
     function logout() {
       if (confirm('Are you sure you want to logout?')) {
-        window.location.href = 'http://127.0.0.1:8000/login.html';
+        window.location.href = 'http://127.0.0.1:5000/login';
       }
     }
 

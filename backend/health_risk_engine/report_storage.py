@@ -11,8 +11,11 @@ import os
 from datetime import datetime
 from pathlib import Path
 
+BASE_DIR = Path(__file__).resolve().parents[1]
+HEALTH_DB_PATH = str(BASE_DIR / 'health_reports.db')
+
 class ReportStorage:
-    def __init__(self, db_path='./health_reports.db'):
+    def __init__(self, db_path=HEALTH_DB_PATH):
         """Initialize report storage with SQLite database."""
         self.db_path = db_path
         self.init_db()
@@ -90,6 +93,22 @@ class ReportStorage:
             );
         ''')
 
+        # Document uploads table for OCR/PDF parsing audit trail
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS document_uploads (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id TEXT NOT NULL,
+                filename TEXT NOT NULL,
+                file_type TEXT,
+                extracted_metrics TEXT,
+                report_id INTEGER,
+                extraction_status TEXT DEFAULT 'success',
+                error_message TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(report_id) REFERENCES health_reports(id)
+            );
+        ''')
+
         self._ensure_columns(cursor, {
             'user_id': 'TEXT',
             'user_bp': 'REAL',
@@ -128,6 +147,35 @@ class ReportStorage:
             # Use current timestamp in ISO format
             now = datetime.now().isoformat()
             
+            # Ensure all required fields exist (with sensible defaults)
+            confidence = risk_results.get('confidence', 'MEDIUM')
+            risk_factors = risk_results.get('risk_factors', [])
+            specialists = risk_results.get('specialists', [])
+            
+            # Handle JSON serialization of complex fields
+            try:
+                risk_factors_json = json.dumps(risk_factors) if risk_factors else '[]'
+            except:
+                risk_factors_json = '[]'
+            
+            try:
+                specialists_json = json.dumps(specialists) if specialists else '[]'
+            except:
+                specialists_json = '[]'
+            
+            try:
+                explanations_json = json.dumps(explanations) if explanations else '{}'
+            except:
+                explanations_json = '{}'
+            
+            try:
+                user_data_json = json.dumps(user_data) if user_data else '{}'
+            except:
+                user_data_json = '{}'
+            
+            print(f"[DEBUG] Saving report: session={session_id}, confidence={confidence}")
+            print(f"[DEBUG] Risk factors JSON length: {len(risk_factors_json)}, Specialists JSON length: {len(specialists_json)}")
+            
             cursor.execute('''
                 INSERT INTO health_reports (
                     session_id, user_id, user_age, user_gender, user_bmi, user_glucose, user_bp,
@@ -148,11 +196,11 @@ class ReportStorage:
                 risk_results.get('diabetes_risk'),
                 risk_results.get('overall_risk'),
                 risk_score,
-                risk_results.get('confidence'),
-                json.dumps(risk_results.get('risk_factors', [])),
-                json.dumps(explanations),
-                json.dumps(risk_results.get('specialists', [])),
-                json.dumps(user_data),
+                confidence,
+                risk_factors_json,
+                explanations_json,
+                specialists_json,
+                user_data_json,
                 now,
                 now
             ))
@@ -166,6 +214,8 @@ class ReportStorage:
         
         except Exception as e:
             print(f"[ERROR] Failed to save report: {e}")
+            import traceback
+            traceback.print_exc()
             return None
     
     def get_report(self, report_id):
@@ -456,6 +506,97 @@ class ReportStorage:
         except Exception as e:
             print(f"[ERROR] Failed to update activity tracking: {e}")
             return False
+
+    def save_document_upload(self, user_id, filename, file_type, extracted_metrics, report_id=None, error_message=None):
+        """
+        Save document upload record (for OCR/PDF parsing audit trail).
+        
+        Args:
+            user_id: User identifier
+            filename: Original filename
+            file_type: 'pdf' or 'txt'
+            extracted_metrics: Dict of extracted health metrics
+            report_id: Optional link to generated report
+            error_message: If extraction failed
+        
+        Returns:
+            upload_id: ID of saved upload record
+        """
+        try:
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            
+            status = 'error' if error_message else 'success'
+            metrics_json = json.dumps(extracted_metrics) if extracted_metrics else None
+            
+            cursor.execute('''
+                INSERT INTO document_uploads (user_id, filename, file_type, extracted_metrics, report_id, extraction_status, error_message)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            ''', (user_id, filename, file_type, metrics_json, report_id, status, error_message))
+            
+            conn.commit()
+            upload_id = cursor.lastrowid
+            conn.close()
+            
+            print(f"[OK] Document upload saved with ID: {upload_id}")
+            return upload_id
+        
+        except Exception as e:
+            print(f"[ERROR] Failed to save document upload: {e}")
+            return None
+
+    def get_user_uploads(self, user_id, limit=20):
+        """Retrieve document uploads for a user."""
+        try:
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                SELECT * FROM document_uploads 
+                WHERE user_id = ? 
+                ORDER BY created_at DESC 
+                LIMIT ?
+            ''', (user_id, limit))
+            
+            rows = cursor.fetchall()
+            conn.close()
+            
+            uploads = [self._row_to_dict(row, cursor.description) for row in rows]
+            
+            # Parse extracted_metrics JSON
+            for upload in uploads:
+                if upload.get('extracted_metrics'):
+                    try:
+                        upload['extracted_metrics'] = json.loads(upload['extracted_metrics'])
+                    except:
+                        pass
+            
+            return uploads
+        
+        except Exception as e:
+            print(f"[ERROR] Failed to retrieve uploads: {e}")
+            return []
+
+    def link_upload_to_report(self, upload_id, report_id):
+        """Link a document upload to a generated report."""
+        try:
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                UPDATE document_uploads 
+                SET report_id = ? 
+                WHERE id = ?
+            ''', (report_id, upload_id))
+            
+            conn.commit()
+            conn.close()
+            print(f"[OK] Linked upload {upload_id} to report {report_id}")
+            return True
+        
+        except Exception as e:
+            print(f"[ERROR] Failed to link upload: {e}")
+            return False
     
     def _row_to_dict(self, row, description):
         """Convert database row to dictionary."""
@@ -468,7 +609,7 @@ class ReportStorage:
 class ActivityLogger:
     """Daily activity tracking for weekly goals (steps, water, sleep, exercise)."""
     
-    def __init__(self, db_path='./health_reports.db'):
+    def __init__(self, db_path=HEALTH_DB_PATH):
         """Initialize activity logger."""
         self.db_path = db_path
         self.init_db()
@@ -655,12 +796,12 @@ def get_report_storage():
     """Get or create global report storage instance."""
     global _storage
     if _storage is None:
-        _storage = ReportStorage('./health_reports.db')
+        _storage = ReportStorage(HEALTH_DB_PATH)
     return _storage
 
 def get_activity_logger():
     """Get or create global activity logger instance."""
     global _activity_logger
     if _activity_logger is None:
-        _activity_logger = ActivityLogger('./health_reports.db')
+        _activity_logger = ActivityLogger(HEALTH_DB_PATH)
     return _activity_logger

@@ -42,6 +42,11 @@ def parse_report():
     if not filename or not allowed_file(filename):
         return jsonify({"error": "File type not allowed (PDF or TXT only)"}), 400
     
+    # Get user_id from request (optional but recommended)
+    user_id = request.form.get('user_id')
+    if not user_id:
+        user_id = request.args.get('user_id')
+    
     timestamp = str(int(time.time()))
     temp_filename = f"{timestamp}_{filename}"
     filepath = os.path.join(config['UPLOAD_FOLDER'], temp_filename)
@@ -49,6 +54,8 @@ def parse_report():
     try:
         file.save(filepath)
         from health_risk_engine.pdf_parser import get_pdf_parser
+        from health_risk_engine.report_storage import get_report_storage
+        
         parser = get_pdf_parser()
         
         if filename.lower().endswith('.pdf'):
@@ -64,11 +71,36 @@ def parse_report():
             pass
         
         if isinstance(metrics, dict) and 'error' in metrics:
+            # Save failed extraction record
+            if user_id:
+                storage = get_report_storage()
+                storage.save_document_upload(
+                    user_id=user_id,
+                    filename=filename,
+                    file_type='pdf' if filename.lower().endswith('.pdf') else 'txt',
+                    extracted_metrics=None,
+                    error_message=metrics.get('error')
+                )
             return jsonify(metrics), 400
+        
+        # ✅ NEW: Save extracted metrics to database
+        upload_id = None
+        if user_id:
+            storage = get_report_storage()
+            upload_id = storage.save_document_upload(
+                user_id=user_id,
+                filename=filename,
+                file_type='pdf' if filename.lower().endswith('.pdf') else 'txt',
+                extracted_metrics=metrics
+            )
+            print(f"[OK] Saved document upload {upload_id} for user {user_id}")
+        else:
+            print(f"[WARN] No user_id provided - upload metrics not persisted to database")
         
         return jsonify({
             "success": True,
             "metrics": metrics,
+            "upload_id": upload_id,
             "message": f"Extracted metrics from report"
         })
     except Exception as e:
@@ -76,6 +108,21 @@ def parse_report():
             os.remove(filepath)
         except:
             pass
+        
+        # Save error record if user_id provided
+        if user_id:
+            try:
+                storage = get_report_storage()
+                storage.save_document_upload(
+                    user_id=user_id,
+                    filename=filename,
+                    file_type='pdf' if filename.lower().endswith('.pdf') else 'txt',
+                    extracted_metrics=None,
+                    error_message=str(e)
+                )
+            except:
+                pass
+        
         return jsonify({"error": str(e)}), 500
 
 @upload_bp.route('/api/test-upload', methods=['GET', 'POST'])

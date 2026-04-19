@@ -112,17 +112,30 @@ class PDFReportGenerator:
         # Risk Assessment Section
         elements.append(Paragraph("2. Risk Assessment Results", heading_style))
         
+        # Convert numeric overall_risk to category for display
+        overall_risk_value = risk_results.get('overall_risk', 'Unknown')
+        if isinstance(overall_risk_value, (int, float)):
+            numeric_val = float(overall_risk_value)
+            if numeric_val >= 0.6:
+                overall_risk_category = 'High'
+            elif numeric_val >= 0.3:
+                overall_risk_category = 'Moderate'
+            else:
+                overall_risk_category = 'Low'
+        else:
+            overall_risk_category = str(overall_risk_value)
+        
         risk_data = [
             ['Condition', 'Risk Level', 'Category'],
             [
                 'Heart Disease',
                 f"{risk_results.get('heart_risk', 0)*100:.1f}%",
-                risk_results.get('overall_risk', 'Unknown')
+                overall_risk_category
             ],
             [
                 'Diabetes',
                 f"{risk_results.get('diabetes_risk', 0)*100:.1f}%",
-                risk_results.get('overall_risk', 'Unknown')
+                overall_risk_category
             ],
         ]
         

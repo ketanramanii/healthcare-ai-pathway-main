@@ -26,6 +26,9 @@ from health_risk_engine.report_storage import get_report_storage, get_activity_l
 from health_risk_engine.pdf_generator import get_pdf_generator
 from upload_routes import upload_bp
 
+# === Import validators for data quality ===
+from api.validators import prepare_prediction_input
+
 app = Flask(__name__, static_folder=None)
 # Configure CORS - allow all origins for local development
 CORS(app, 
@@ -39,6 +42,8 @@ app.register_blueprint(upload_bp)
 
 # ===== BASE CONFIG =====
 base_dir = os.path.dirname(os.path.abspath(__file__))
+TEMPLATE_DIR = os.path.join(base_dir, '..', 'health', 'template')
+TEMPLATE_CSS_DIR = os.path.join(TEMPLATE_DIR, 'css')
 
 # File upload configuration
 UPLOAD_FOLDER = os.path.join(base_dir, 'uploads')
@@ -58,34 +63,37 @@ def allowed_file(filename):
 @app.route('/dashboard')
 def dashboard():
     """Serve the unified health dashboard from the backend."""
-    template_dir = os.path.join(base_dir, '..', 'template')
-    return send_from_directory(template_dir, 'unified-health-dashboard.html')
+    return send_from_directory(TEMPLATE_DIR, 'unified-health-dashboard.html')
 
 
 @app.route('/home')
 @app.route('/health/template/home.html')
 def home_dashboard():
     """Serve the main home dashboard page from health/template."""
-    candidates = [
-        os.path.join(base_dir, '..', 'health', 'template', 'home.html'),
-        os.path.join(base_dir, '..', 'template', 'home.html'),
-    ]
-    for candidate in candidates:
-        if os.path.exists(candidate):
-            return send_file(candidate)
+    candidate = os.path.join(TEMPLATE_DIR, 'home.html')
+    if os.path.exists(candidate):
+        return send_file(candidate)
     return jsonify({"error": "home.html not found"}), 404
 
 
 def _serve_health_template(filename):
-    """Serve a page from health/template with a fallback to the top-level template folder."""
-    candidates = [
-        os.path.join(base_dir, '..', 'health', 'template', filename),
-        os.path.join(base_dir, '..', 'template', filename),
-    ]
-    for candidate in candidates:
-        if os.path.exists(candidate):
-            return send_file(candidate)
+    """Serve a page from the single health/template directory."""
+    candidate = os.path.join(TEMPLATE_DIR, filename)
+    if os.path.exists(candidate):
+        return send_file(candidate)
     return jsonify({"error": f"{filename} not found"}), 404
+
+
+@app.route('/css/<path:filename>')
+def template_css(filename):
+    """Serve shared theme CSS from the unified template directory."""
+    return send_from_directory(TEMPLATE_CSS_DIR, filename)
+
+
+@app.route('/bluetooth-health-service.js')
+def bluetooth_health_service_js():
+    """Serve shared JS assets referenced by templates."""
+    return send_from_directory(TEMPLATE_DIR, 'bluetooth-health-service.js')
 
 
 @app.route('/health/template/ai-disease-predictor.html')
@@ -97,7 +105,9 @@ def ai_disease_predictor_page():
 @app.route('/health/template/health-risk-predictor.html')
 @app.route('/health-risk-predictor')
 def health_risk_predictor_page():
-    return _serve_health_template('health-risk-predictor.html')
+    """DEPRECATED: Redirect to unified dashboard instead"""
+    from flask import redirect
+    return redirect('/dashboard', code=301)
 
 
 @app.route('/health/template/schedule-test.html')
@@ -118,6 +128,24 @@ def health_plan_medication_page():
     return _serve_health_template('health-plan-medication.html')
 
 
+@app.route('/health/template/health-history.html')
+@app.route('/health-history')
+def health_history_page():
+    return _serve_health_template('health-history.html')
+
+
+@app.route('/health/template/notifications-center.html')
+@app.route('/notifications-center')
+def notifications_center_page():
+    return _serve_health_template('notifications-center.html')
+
+
+@app.route('/health/template/login.html')
+@app.route('/login')
+def login_page():
+    return _serve_health_template('login.html')
+
+
 # === File Upload & Parsing API ===
 # Moved to after /api/health-risk endpoint for proper routing
 
@@ -134,14 +162,29 @@ def api_health_risk():
         if request.method == 'GET':
             return jsonify({"message": "API is running! Use POST to get risk assessment results."})
         
-        user_data = request.get_json() or {}
+        raw_user_data = request.get_json() or {}
         # Defensive: only allow dict
-        if not isinstance(user_data, dict):
+        if not isinstance(raw_user_data, dict):
             return jsonify({"error": "Expected JSON object body."}), 400
         
-        print(f"[DEBUG] Received user data: {user_data}")
+        print(f"[DEBUG] Received user data: {raw_user_data}")
         
-        # Run risk calculation
+        # ✅ NEW: Validate and impute missing values with realistic defaults
+        # Determine model type from data
+        model_type = 'heart' if 'age' in raw_user_data else 'diabetes'
+        validation_result = prepare_prediction_input(raw_user_data, model_type)
+        
+        user_data = validation_result['data']  # Use imputed data
+        confidence = validation_result['confidence']
+        missing_features = validation_result['missing_features']
+        quality = validation_result['quality']
+        data_warnings = validation_result['warnings']
+        recommendation = validation_result['recommendation']
+        
+        print(f"[VALIDATION] Confidence: {confidence}, Quality: {quality}")
+        print(f"[VALIDATION] Missing features: {missing_features}")
+        
+        # Run risk calculation with validated/imputed data
         risk_results = calculate_health_risk(user_data)
         print(f"[DEBUG] Risk results: {risk_results}")
         
@@ -151,7 +194,7 @@ def api_health_risk():
         risk_score = compute_risk_score(risk_results)
         recommendations = build_recommendations(risk_results)
 
-        user_id = user_data.get('user_id') or user_data.get('session_id')
+        user_id = raw_user_data.get('user_id') or raw_user_data.get('session_id')
         comparison = None
         message = None
         insights = []
@@ -160,10 +203,10 @@ def api_health_risk():
         if user_id:
             storage = get_report_storage()
             previous_report = storage.get_last_report(user_id)
-            comparison = compare_with_previous(previous_report, user_data, risk_score)
+            comparison = compare_with_previous(previous_report, raw_user_data, risk_score)
             
             # Generate advanced insights
-            insights = generate_advanced_insights(risk_results, user_data, previous_report)
+            insights = generate_advanced_insights(risk_results, raw_user_data, previous_report)
             
             if comparison is None:
                 message = "This is your first report. Future reports will show trends and improvements."
@@ -171,17 +214,36 @@ def api_health_risk():
                 message = "Comparing with your previous assessment..."
         else:
             message = "Health tracking started. Future reports will show trends."
-            insights = generate_advanced_insights(risk_results, user_data, None)
+            insights = generate_advanced_insights(risk_results, raw_user_data, None)
         
-        return jsonify({
+        # ✅ NEW: Enhanced response with data quality information
+        response_data = {
             "risks": risk_results,
             "risk_score": risk_score,
             "explanations": explanations,
             "recommendations": recommendations,
             "comparison": comparison,
             "message": message,
-            "insights": insights
-        })
+            "insights": insights,
+            # ✅ NEW FIELDS FOR TRANSPARENCY
+            "data_quality": {
+                "confidence": confidence,
+                "confidence_score": validation_result['confidence_score'],
+                "quality": quality,
+                "missing_features": missing_features,
+                "recommendation": recommendation
+            }
+        }
+        
+        # Add warnings if there are range issues
+        if data_warnings:
+            response_data["data_quality"]["warnings"] = data_warnings
+        
+        # Add note if prediction based on limited data
+        if confidence == 'LOW':
+            response_data["note"] = "Approximate prediction based on limited data. Upload medical report for better accuracy."
+        
+        return jsonify(response_data)
     except Exception as e:
         error_msg = f"Error calculating health risk: {str(e)}"
         print(f"[ERROR] {error_msg}")
@@ -212,11 +274,38 @@ def api_save_report():
         if risk_score is None:
             risk_score = compute_risk_score(risk_results)
 
+        # ✅ FIX: Ensure risk_results has all required fields with correct types
+        # Ensure confidence is present (from new system or use 'MEDIUM' as default)
+        if 'confidence' not in risk_results or risk_results['confidence'] is None:
+            risk_results['confidence'] = 'MEDIUM'
+        
+        # Ensure risk_factors is present
+        if 'risk_factors' not in risk_results or risk_results['risk_factors'] is None:
+            risk_results['risk_factors'] = []
+        
+        # Ensure specialists is present
+        if 'specialists' not in risk_results or risk_results['specialists'] is None:
+            risk_results['specialists'] = []
+        
+        # Convert numeric overall_risk to string for TEXT column compatibility
+        # The database column is TEXT, so convert 0.315 -> "0.315" or "Moderate"
+        if isinstance(risk_results.get('overall_risk'), (int, float)):
+            numeric_risk = float(risk_results['overall_risk'])
+            # Store numeric value as string (or use category if available)
+            risk_results['overall_risk'] = str(numeric_risk)
+            print(f"[DEBUG] Converted numeric overall_risk {numeric_risk} to string for storage")
+        
+        print(f"[DEBUG] Risk results prepared for save: {list(risk_results.keys())}")
+        print(f"[DEBUG] Confidence: {risk_results.get('confidence')}, Heart: {risk_results.get('heart_risk')}, Diabetes: {risk_results.get('diabetes_risk')}, Overall: {risk_results.get('overall_risk')}")
+
         # Save to database
         storage = get_report_storage()
+        print(f"[DEBUG] Calling storage.save_report...")
         report_id = storage.save_report(session_id, user_data, risk_results, explanations, user_id=user_id, risk_score=risk_score)
+        print(f"[DEBUG] storage.save_report returned: {report_id}")
         
         if report_id:
+            print(f"[OK] Report saved with ID: {report_id}")
             return jsonify({
                 "success": True,
                 "report_id": report_id,
@@ -224,15 +313,23 @@ def api_save_report():
                 "message": "Report saved successfully"
             })
         else:
+            print(f"[ERROR] storage.save_report returned None")
             return jsonify({
                 "success": False,
-                "error": "Failed to save report"
+                "error": "Failed to save report to database (storage returned None)"
             }), 500
     
     except Exception as e:
         error_msg = f"Error saving report: {str(e)}"
         print(f"[ERROR] {error_msg}")
-        return jsonify({"error": error_msg}), 500
+        import traceback
+        tb = traceback.format_exc()
+        print(tb)
+        return jsonify({
+            "success": False, 
+            "error": error_msg,
+            "traceback": tb
+        }), 500
 
 
 def compute_risk_score(risk_results):
@@ -775,7 +872,7 @@ def api_update_activity_tracking():
         return jsonify({"error": error_msg}), 500
 
 
-MONITOR_DB_PATH = os.path.join(base_dir, 'results', 'health_monitor.db')
+MONITOR_DB_PATH = os.path.join(base_dir, 'health_reports.db')
 GOOGLE_SCOPES = [
     'https://www.googleapis.com/auth/fitness.heart_rate.read',
     'https://www.googleapis.com/auth/fitness.activity.read',
@@ -1250,21 +1347,16 @@ if not os.path.exists(RESULTS_FOLDER):
 # ===== MODELS CONFIGURATION =====
 MODELS_CONFIG = {
     'diabetes': {
-        'model_path': os.path.join(base_dir, 'diabetes_xgb.pkl'),
-        'scaler_path': os.path.join(base_dir, 'diabetes_scaler.pkl'),
+        'model_path': os.path.join(base_dir, 'models', 'diabetes_xgb.pkl'),
         'features': ["Glucose", "BMI", "Age", "Pregnancies"],
         'model': None,
-        'scaler': None,
         'uses_full_pipeline': False,
         'loaded': False
     },
     'heart': {
         'pipeline_artifact_path': os.path.join(base_dir, 'models', 'heart_best_pipeline.joblib'),
-        'model_path': os.path.join(base_dir, 'heart_model.pkl'),
-        'scaler_path': os.path.join(base_dir, 'heart_scaler.pkl'),
         'features': ["age", "sex", "cp", "trestbps", "chol", "fbs", "restecg", "thalach", "exang", "oldpeak", "slope", "ca", "thal"],
         'model': None,
-        'scaler': None,
         'uses_full_pipeline': False,
         'loaded': False
     }
@@ -1301,8 +1393,8 @@ def load_models():
                     config['model'] = pickle.load(f)
             print(f"[OK] Loaded {model_name} model from {config['model_path']}")
             
-            # Load scaler if it exists
-            if os.path.exists(config['scaler_path']):
+            # Load scaler if it exists (and if scaler_path is defined in config)
+            if 'scaler_path' in config and os.path.exists(config['scaler_path']):
                 try:
                     with open(config['scaler_path'], 'rb') as f:
                         config['scaler'] = pickle.load(f)
@@ -1862,8 +1954,7 @@ def _predict_for_model(model_name, data):
 @app.route('/health-plan-medication')
 def health_plan_page():
     """Serve the health plan & medication page."""
-    template_dir = os.path.join(base_dir, '..', 'health', 'template')
-    return send_from_directory(template_dir, 'health-plan-medication.html')
+    return send_from_directory(TEMPLATE_DIR, 'health-plan-medication.html')
 
 
 @app.route('/api/health-plan/daily', methods=['POST'])

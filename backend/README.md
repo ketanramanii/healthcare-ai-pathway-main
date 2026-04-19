@@ -44,7 +44,7 @@ Option A — quick static server (recommended):
      - py -3 -m http.server 8000
   2. Open http://127.0.0.1:8000/unified-health-dashboard.html for the Unified Health Dashboard
      - URL: http://127.0.0.1:8000/unified-health-dashboard.html
-     - Features: Diabetes, Heart, and Skin disease predictions in one interface
+     - Features: Diabetes and Heart disease predictions in one interface
 
 Troubleshooting
 - If the frontend shows "Failed to load metadata" ensure:

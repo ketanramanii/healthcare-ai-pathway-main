@@ -1,7 +1,7 @@
 # Health Risk Prediction - Results Storage & Admin Guide
 
 ## Overview
-The Unified Health Dashboard automatically saves all prediction results. Users can upload a health report and get predictions for diabetes, heart disease, and skin conditions all in one interface.
+The Unified Health Dashboard automatically saves all prediction results. Users can upload a health report and get predictions for diabetes and heart disease all in one interface.
 
 ---
 
@@ -11,7 +11,7 @@ The Unified Health Dashboard automatically saves all prediction results. Users c
 
 1. **Open** the Unified Dashboard: `unified-health-dashboard.html`
    - Single interface for all health predictions
-   - Supports: Diabetes, Heart Disease, and Skin Disease predictions
+   - Supports: Diabetes and Heart Disease predictions
 
 2. **Enter Your Name** (Required for saving results)
    - This field is mandatory to save your results
