@@ -131,8 +131,12 @@ def generate_advanced_insights(current_risks, current_user_data, previous_report
             else:
                 insights.append(f"✅ Your blood pressure is stable. Keep up your current routine.")
     
-    # Overall Health Trend
-    if prev_risk_score is not None and curr_risk_score is not None:
+    # Overall Health Trend (only if sufficient data)
+    # Only generate trend insights if we have complete data from both periods
+    has_complete_prev = (prev_bmi is not None and prev_glucose is not None and prev_bp is not None)
+    has_complete_curr = (curr_bmi is not None and curr_glucose is not None and curr_bp is not None)
+    
+    if prev_risk_score is not None and curr_risk_score is not None and has_complete_prev and has_complete_curr:
         risk_pct = (curr_risk_score - prev_risk_score) * 100
         if risk_pct > 5:
             insights.append("🚨 Your overall health risk is increasing. Consider consulting a healthcare provider.")
@@ -140,6 +144,10 @@ def generate_advanced_insights(current_risks, current_user_data, previous_report
             insights.append("🏆 Your overall health risk is decreasing! Your efforts are making a real difference.")
         else:
             insights.append("👍 Your overall health risk remains consistent. Stay vigilant with preventive care.")
+    else:
+        # If data is incomplete, don't make trend claims
+        if curr_risk_score is not None:
+            insights.append("💡 Based on current inputs, maintain regular checkups to track your health trajectory over time.")
     
     # Smoking Status Insight
     curr_smoking = current_user_data.get('smoking', '').lower()

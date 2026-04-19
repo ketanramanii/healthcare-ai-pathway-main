@@ -896,7 +896,7 @@
     }
 
     // Helper: Render risk bar
-    function renderRiskBar(label, value, type) {
+    function renderRiskBar(label, value, type, confidence) {
       if (value === null || value === undefined) {
         return `
           <div style="margin-bottom:6px;font-weight:600">${label}: <span style="color:#ffd08a">Insufficient Data</span></div>
@@ -907,8 +907,17 @@
       let barClass = 'risk-low';
       if (percent >= 60) barClass = 'risk-high';
       else if (percent >= 30) barClass = 'risk-moderate';
+      
+      // Show approximate value if confidence is LOW
+      let displayPercent = `${percent}%`;
+      let confidenceLabel = '';
+      if (confidence === 'LOW') {
+        displayPercent = `~${percent}%`;
+        confidenceLabel = ' <span style="color:#ffc107; font-size:0.85rem;">(approximate)</span>';
+      }
+      
       return `
-        <div style="margin-bottom:6px;font-weight:600">${label}: <span style="color:#fff">${percent}%</span></div>
+        <div style="margin-bottom:6px;font-weight:600">${label}: <span style="color:#fff">${displayPercent}</span>${confidenceLabel}</div>
         <div class="risk-bar"><div class="risk-bar-inner ${barClass}" style="width:${percent}%;"></div></div>
       `;
     }
@@ -1382,29 +1391,25 @@
         
         let html = '';
         
-        // ✅ NEW: Data Quality Banner (before Risk Assessment)
-        if (confidence === 'LOW' || qualityLevel === 'POOR') {
+        // ✅ FIXED: Data Quality Banner with accurate messaging
+        if (missingFeatures.length > 0) {
+          // Show warning for missing data
           html += `
             <div style="margin-bottom: 16px; padding: 14px; background: rgba(255, 107, 107, 0.15); border-left: 4px solid #ff6b6b; border-radius: 6px;">
               <p style="margin: 0 0 8px 0; color: #ff6b6b; font-weight: 600; font-size: 0.95rem;">
-                <i class="fas fa-exclamation-triangle"></i> Limited Data Warning
+                <i class="fas fa-exclamation-triangle"></i> ⚠️ Limited Data. Prediction is approximate.
               </p>
-              <p style="margin: 0 0 8px 0; color: rgba(255,255,255,0.8); font-size: 0.9rem;">
-                ⚠️ ${qualityRecommendation}
-              </p>
-              <p style="margin: 0; color: rgba(255,255,255,0.7); font-size: 0.85rem;">
-                Missing: ${missingFeatures.join(', ') || 'None detected'}
+              <p style="margin: 0; color: rgba(255,255,255,0.8); font-size: 0.9rem;">
+                Missing: ${missingFeatures.join(', ')}
               </p>
             </div>
           `;
-        } else if (confidence === 'MEDIUM' || qualityLevel === 'FAIR') {
+        } else {
+          // Show success for sufficient data
           html += `
-            <div style="margin-bottom: 16px; padding: 14px; background: rgba(255, 193, 7, 0.15); border-left: 4px solid #ffc107; border-radius: 6px;">
-              <p style="margin: 0 0 8px 0; color: #ffc107; font-weight: 600; font-size: 0.95rem;">
-                <i class="fas fa-info-circle"></i> Moderate Data Completeness
-              </p>
-              <p style="margin: 0; color: rgba(255,255,255,0.8); font-size: 0.9rem;">
-                💡 ${qualityRecommendation}
+            <div style="margin-bottom: 16px; padding: 14px; background: rgba(47, 143, 78, 0.15); border-left: 4px solid #2f8f4e; border-radius: 6px;">
+              <p style="margin: 0; color: #2f8f4e; font-weight: 600; font-size: 0.95rem;">
+                <i class="fas fa-check-circle"></i> ✅ Sufficient data for reliable prediction
               </p>
             </div>
           `;
@@ -1414,7 +1419,7 @@
         html += '<div style="border-bottom: 2px solid rgba(255,255,255,0.1); padding-bottom: 18px;">';
         html += '<div class="section-title">Risk Assessment Summary</div>';
         
-        // ✅ NEW: Add confidence badge from API response
+        // ✅ FIXED: Add ONLY ONE confidence badge from API response
         if (dataQuality.confidence) {
           let badgeColor = '#2f8f4e';
           if (dataQuality.confidence === 'MEDIUM') badgeColor = '#ff9900';
@@ -1422,12 +1427,18 @@
           html += `<span style="display: inline-block; background: ${badgeColor}; color: #fff; padding: 6px 14px; border-radius: 20px; font-size: 0.9rem; font-weight: 600; margin-bottom: 12px;">
             ✓ Confidence: ${dataQuality.confidence} (${(dataQuality.confidence_score * 100).toFixed(0)}%)
           </span>`;
+          
+          // Add confidence explanation if LOW
+          if (dataQuality.confidence === 'LOW') {
+            html += `<div style="margin-bottom: 12px; padding: 8px 12px; background: rgba(255, 107, 107, 0.1); border-radius: 4px; color: #ffc107; font-size: 0.85rem;">
+              <i class="fas fa-info-circle"></i> Confidence is low due to missing clinical inputs. Add more health data to improve accuracy.
+            </div>`;
+          }
         }
         
-        if ('heart_risk' in risks) html += renderRiskBar('Heart Risk', risks.heart_risk, 'heart');
-        if ('diabetes_risk' in risks) html += renderRiskBar('Diabetes Risk', risks.diabetes_risk, 'diabetes');
+        if ('heart_risk' in risks) html += renderRiskBar('Heart Risk', risks.heart_risk, 'heart', dataQuality.confidence);
+        if ('diabetes_risk' in risks) html += renderRiskBar('Diabetes Risk', risks.diabetes_risk, 'diabetes', dataQuality.confidence);
         if ('overall_risk' in risks) html += renderOverallPill(risks.overall_risk);
-        if ('confidence' in risks) html += renderConfidenceBadge(risks.confidence);
         html += '</div>';
         
         riskResults.innerHTML = html;

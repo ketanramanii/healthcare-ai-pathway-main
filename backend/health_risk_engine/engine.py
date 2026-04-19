@@ -758,7 +758,8 @@ def calculate_health_risk(user_data):
     
     # ========== CONFIDENCE & RECOMMENDATIONS ==========
     confidence = calculate_confidence_level(user_data)
-    risks['confidence'] = confidence
+    # NOTE: Confidence is now only in data_quality field of API response, not in risks
+    # This avoids duplicate confidence indicators in the UI
     print(f"[DEBUG] Confidence level: {confidence}")
     
     risk_factors = identify_risk_factors(user_data, risks)
