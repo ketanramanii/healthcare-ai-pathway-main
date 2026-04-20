@@ -70,11 +70,38 @@ def load_dataset(csv_path: str = DATA_PATH) -> Tuple[pd.DataFrame, pd.Series]:
 
     X = df[FEATURE_COLUMNS].copy()
     y = df[TARGET_COLUMN].astype(int).copy()
+    
+    # IMPROVED: Add feature engineering
+    X = engineer_features(X)
+    
     return X, y
 
 
-def make_preprocessor() -> ColumnTransformer:
-    """Numeric preprocessing: median imputation + standard scaling."""
+def engineer_features(X: pd.DataFrame) -> pd.DataFrame:
+    """IMPROVED: Create derived features to improve model performance."""
+    X = X.copy()
+    
+    # Interaction and ratio features
+    X['pulse_pressure'] = X['thalach'] - X['trestbps']  # Heart rate - BP (risk indicator)
+    X['chol_bp_ratio'] = X['chol'] / (X['trestbps'] + 1)  # Cholesterol to BP ratio
+    X['age_thalach_interaction'] = X['age'] * X['thalach']  # Age-HR interaction
+    X['symptom_severity'] = X['cp'] * X['oldpeak']  # Chest pain × ST depression
+    
+    # Non-linear transformations
+    X['age_squared'] = X['age'] ** 2
+    X['chol_squared'] = X['chol'] ** 2
+    
+    print(f"[INFO] Feature engineering: Added 6 derived features")
+    print(f"[INFO] Total features: {X.shape[1]} (original 13 + 6 new)")
+    
+    return X
+
+
+def make_preprocessor(feature_columns: List[str] = None) -> ColumnTransformer:
+    """Numeric preprocessing: median imputation + standard scaling. IMPROVED: Dynamic feature handling."""
+    if feature_columns is None:
+        feature_columns = FEATURE_COLUMNS
+    
     numeric_pipe = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="median")),
@@ -84,7 +111,7 @@ def make_preprocessor() -> ColumnTransformer:
 
     # All Cleveland features are numeric in this CSV format.
     preprocessor = ColumnTransformer(
-        transformers=[("num", numeric_pipe, FEATURE_COLUMNS)],
+        transformers=[("num", numeric_pipe, feature_columns)],
         remainder="drop",
     )
     return preprocessor
@@ -94,12 +121,16 @@ def make_search(
     base_model: Any,
     param_distributions: Dict[str, Any],
     cv: StratifiedKFold,
+    feature_columns: List[str] = None,
 ) -> RandomizedSearchCV:
-    """Build RandomizedSearchCV around an imbalanced-learn pipeline."""
+    """Build RandomizedSearchCV around an imbalanced-learn pipeline with expanded search."""
+    if feature_columns is None:
+        feature_columns = FEATURE_COLUMNS
+    
     pipeline = ImbPipeline(
         steps=[
-            ("preprocess", make_preprocessor()),
-            ("smote", SMOTE(random_state=RANDOM_STATE)),
+            ("preprocess", make_preprocessor(feature_columns)),
+            ("smote", SMOTE(random_state=RANDOM_STATE, k_neighbors=5)),
             ("classifier", base_model),
         ]
     )
@@ -107,8 +138,8 @@ def make_search(
     search = RandomizedSearchCV(
         estimator=pipeline,
         param_distributions=param_distributions,
-        n_iter=20,
-        scoring="roc_auc",
+        n_iter=50,  # IMPROVED: Increased from 20 to 50 for more thorough search
+        scoring="f1",  # IMPROVED: Changed from roc_auc to f1 for better balance
         cv=cv,
         verbose=1,
         random_state=RANDOM_STATE,
@@ -148,6 +179,10 @@ def _strip_classifier_prefix(best_params: Dict[str, Any]) -> Dict[str, Any]:
 def train_pipeline() -> TrainArtifacts:
     """Train tuned base models and ensemble models, then return artifacts."""
     X, y = load_dataset()
+    
+    # IMPROVED: Get all feature columns (original + engineered)
+    feature_columns = list(X.columns)
+    print(f"[INFO] Training with {len(feature_columns)} features: {feature_columns}")
 
     X_train, X_test, y_train, y_test = train_test_split(
         X,
@@ -157,21 +192,23 @@ def train_pipeline() -> TrainArtifacts:
         random_state=RANDOM_STATE,
     )
 
-    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
+    cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=RANDOM_STATE)  # IMPROVED: Increased from 5 to 10
 
     rf_search = make_search(
         base_model=RandomForestClassifier(
             random_state=RANDOM_STATE,
-            class_weight="balanced",
+            class_weight="balanced_subsample",  # IMPROVED: More aggressive balancing
             n_jobs=-1,
         ),
         param_distributions={
-            "classifier__n_estimators": [100, 200, 300, 500, 700],
-            "classifier__max_depth": [None, 3, 5, 7, 10, 15],
-            "classifier__min_samples_split": [2, 5, 10],
-            "classifier__min_samples_leaf": [1, 2, 4],
+            "classifier__n_estimators": [100, 200, 300, 500, 700, 1000],  # IMPROVED: Added 1000
+            "classifier__max_depth": [None, 3, 5, 7, 10, 12, 15],  # IMPROVED: Added 12
+            "classifier__min_samples_split": [2, 3, 5, 7, 10],  # IMPROVED: Added 3, 7
+            "classifier__min_samples_leaf": [1, 2, 3, 4, 5],  # IMPROVED: Added 3, 5
+            "classifier__max_features": ["sqrt", "log2", None],  # IMPROVED: Added feature selection
         },
         cv=cv,
+        feature_columns=feature_columns,  # IMPROVED: Pass all features
     )
 
     xgb_search = make_search(
@@ -182,13 +219,17 @@ def train_pipeline() -> TrainArtifacts:
             n_jobs=-1,
         ),
         param_distributions={
-            "classifier__learning_rate": [0.01, 0.03, 0.05, 0.1, 0.2],
-            "classifier__max_depth": [3, 4, 5, 6, 8],
-            "classifier__n_estimators": [100, 200, 300, 500],
-            "classifier__subsample": [0.7, 0.8, 1.0],
-            "classifier__colsample_bytree": [0.7, 0.8, 1.0],
+            "classifier__learning_rate": [0.001, 0.01, 0.03, 0.05, 0.1, 0.15, 0.2],  # IMPROVED: Added smaller rates
+            "classifier__max_depth": [2, 3, 4, 5, 6, 7, 8, 10],  # IMPROVED: Added 2, 7, 10
+            "classifier__n_estimators": [100, 200, 300, 500, 700, 1000],  # IMPROVED: Added 700, 1000
+            "classifier__subsample": [0.5, 0.6, 0.7, 0.8, 0.9, 1.0],  # IMPROVED: Added 0.5, 0.6, 0.9
+            "classifier__colsample_bytree": [0.5, 0.6, 0.7, 0.8, 0.9, 1.0],  # IMPROVED: Added 0.5, 0.6, 0.9
+            "classifier__gamma": [0, 1, 5, 10],  # IMPROVED: New regularization parameter
+            "classifier__reg_alpha": [0, 0.01, 0.1, 1, 10],  # IMPROVED: L1 regularization
+            "classifier__reg_lambda": [0, 0.1, 1, 10],  # IMPROVED: L2 regularization
         },
         cv=cv,
+        feature_columns=feature_columns,  # IMPROVED: Pass all features
     )
 
     print("\n[INFO] Tuning RandomForest with RandomizedSearchCV...")
@@ -206,7 +247,7 @@ def train_pipeline() -> TrainArtifacts:
 
     rf_best = RandomForestClassifier(
         random_state=RANDOM_STATE,
-        class_weight="balanced",
+        class_weight="balanced_subsample",  # IMPROVED: More aggressive balancing
         n_jobs=-1,
         **rf_best_params,
     )
@@ -214,6 +255,7 @@ def train_pipeline() -> TrainArtifacts:
         random_state=RANDOM_STATE,
         eval_metric="logloss",
         objective="binary:logistic",
+        scale_pos_weight=2.0,  # IMPROVED: Adjust for class imbalance
         n_jobs=-1,
         **xgb_best_params,
     )
@@ -246,7 +288,7 @@ def train_pipeline() -> TrainArtifacts:
         print(f"\n[INFO] Training and evaluating {name}...")
         pipe = ImbPipeline(
             steps=[
-                ("preprocess", make_preprocessor()),
+                ("preprocess", make_preprocessor(feature_columns)),  # IMPROVED: Pass feature_columns
                 ("smote", SMOTE(random_state=RANDOM_STATE)),
                 ("classifier", clf),
             ]
@@ -370,9 +412,22 @@ def predict_heart_disease(input_data_dict: Dict[str, Any], model_path: str = MOD
     model_pipeline: ImbPipeline = artifact["model_pipeline"]
     feature_columns: List[str] = artifact["feature_columns"]
 
-    # Build one-row DataFrame in the exact training feature order.
-    row = {feature: input_data_dict.get(feature, np.nan) for feature in feature_columns}
+    # Build one-row DataFrame with original features
+    original_features = [f for f in FEATURE_COLUMNS if f in feature_columns]
+    row = {feature: input_data_dict.get(feature, np.nan) for feature in original_features}
     X_input = pd.DataFrame([row])
+    
+    # Apply feature engineering if needed
+    if len(feature_columns) > len(FEATURE_COLUMNS):
+        X_input = engineer_features(X_input)
+
+    # Ensure all required features are present
+    for feature in feature_columns:
+        if feature not in X_input.columns:
+            X_input[feature] = np.nan
+
+    # Reorder columns to match training order
+    X_input = X_input[feature_columns]
 
     probability = float(model_pipeline.predict_proba(X_input)[0, 1])
     prediction = int(model_pipeline.predict(X_input)[0])

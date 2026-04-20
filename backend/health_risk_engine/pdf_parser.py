@@ -1,319 +1,353 @@
 """
 health_risk_engine/pdf_parser.py
 
-Extracts medical metrics from PDF reports using regex patterns.
-Handles various PDF formats and medical report layouts.
+Strict, label-anchored parser for demo-level medical report extraction.
 """
 
+from __future__ import annotations
+
 import re
-from typing import Dict, Optional, Any
+from typing import Any, Dict, Iterable, Optional
 
 
-def _safe_extract_number(value: str, decimal_places: int = 2) -> Optional[float]:
-    """Safely extract and convert numeric value."""
-    if not value:
+ParsedReport = Dict[str, Any]
+
+
+OUTPUT_FIELDS = (
+    "name",
+    "age",
+    "sex",
+    "glucose",
+    "hba1c",
+    "cholesterol",
+    "hdl",
+    "ldl",
+    "triglycerides",
+    "creatinine",
+    "urea",
+)
+
+
+CRITICAL_FEATURES = ["age", "sex", "chol", "trestbps", "fbs"]
+
+
+def parse_bp(bp: str) -> Optional[int]:
+    """Extract systolic blood pressure from a value like '120/80'."""
+    if bp is None:
+        return None
+
+    if isinstance(bp, (int, float)):
+        systolic = int(bp)
+        return systolic if 40 <= systolic <= 300 else None
+
+    text = str(bp).strip()
+    match = re.fullmatch(r"\s*(\d{2,3})\s*/\s*(\d{2,3})\s*", text)
+    if not match:
+        return None
+
+    systolic = int(match.group(1))
+    diastolic = int(match.group(2))
+    if not (40 <= systolic <= 300 and 30 <= diastolic <= 200):
+        return None
+
+    return systolic
+
+
+def _to_number(value: Any) -> Optional[float]:
+    if value is None or value == "":
         return None
     try:
-        # Remove units and clean up
-        cleaned = re.sub(r'[^\d.,]', '', str(value).strip())
-        if not cleaned:
-            return None
-        # Handle comma as decimal separator
-        cleaned = cleaned.replace(',', '.')
-        return float(cleaned) if cleaned else None
-    except (ValueError, TypeError):
+        number = float(value)
+    except (TypeError, ValueError):
         return None
+    if number < 0:
+        return None
+    return int(number) if number.is_integer() else number
+
+
+def _map_sex(value: Any) -> Optional[int]:
+    if value is None or value == "":
+        return None
+    if isinstance(value, (int, float)):
+        if int(value) in (0, 1):
+            return int(value)
+        return None
+
+    normalized = str(value).strip().lower()
+    if normalized in {"m", "male"}:
+        return 1
+    if normalized in {"f", "female"}:
+        return 0
+    return None
+
+
+def map_to_model_features(data: dict) -> dict:
+    """Map parsed medical report data to the exact heart-model feature names."""
+    data = data or {}
+
+    glucose = _to_number(data.get("glucose"))
+    blood_pressure = data.get("blood_pressure")
+    if blood_pressure is None:
+        blood_pressure = data.get("bp")
+
+    return {
+        "age": _to_number(data.get("age")),
+        "sex": _map_sex(data.get("sex", data.get("gender"))),
+        "chol": _to_number(data.get("cholesterol", data.get("chol"))),
+        "fbs": None if glucose is None else int(glucose > 120),
+        "trestbps": parse_bp(blood_pressure),
+    }
+
+
+def get_missing_features(mapped_data: dict) -> list:
+    """Return missing critical model features only."""
+    mapped_data = mapped_data or {}
+    return [
+        feature
+        for feature in CRITICAL_FEATURES
+        if mapped_data.get(feature) is None
+    ]
+
+
+def merge_reports(existing: dict, new: dict) -> dict:
+    """Merge parsed reports. New non-None values override existing values."""
+    merged = dict(existing or {})
+    for key, value in (new or {}).items():
+        if value is not None:
+            merged[key] = value
+    return merged
 
 
 class MedicalReportParser:
-    """Parse medical metrics from PDF report text."""
-    
-    def __init__(self):
-        """Initialize with regex patterns for common medical markers."""
-        self.patterns = {
-            'name': [
-                r'(?:patient\s+)?name[:\s]+([A-Za-z\s]+?)(?:\n|$|,)',
-                r'(?:name|pt\s+name)[:\s]+([A-Za-z\s]+?)(?:\n|,)',
-                r'^([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)(?:\n|$)',
-            ],
-            'age': [
-                r'(?:age|yrs?|years\s+old)[:\s]*(\d{1,3})\s*(?:yrs?|years?|y\.o\.)?',
-                r'(?:age|yrs?)[:\s]*(\d{1,3})',
-                r'age\s*\(.*?\)[:\s]*(\d{1,3})',  # Matches "Age (yrs): 45"
-                r'age\s+in\s+years[:\s]*(\d{1,3})',  # Matches "Age in years: 45"
-                r'(\d{1,3})\s+(?:years old|year old|yrs old|y\.o\.)',
-                r'(?:DOB|date\s+of\s+birth)[:\s]*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})',
-            ],
-            'gender': [
-                r'(?:gender|sex)[:\s]*(male|female|m|f|other|Male|Female|M|F|Other)',
-                r'(?:gender|sex)[=\s:]+([MF])',
-                r'([Mm]ale|[Ff]emale)',
-            ],
-            'glucose': [
-                r'(?:fasting\s+)?glucose[:\s]+(\d+(?:\.\d+)?)\s*(?:mg/dL|mg/dl)',
-                r'blood\s+glucose[:\s]+(\d+(?:\.\d+)?)',
-                r'glucose[:\s]+(\d+(?:\.\d+)?)',
-                r'(?:FBS|fasting.*glucose)[:\s]+(\d+(?:\.\d+)?)',
-            ],
-            'hba1c': [
-                r'(?:HbA1c|A1C|A1c|Hb1Ac)[:\s]+(\d+(?:\.\d+)?)\s*%?',
-                r'glycated\s+hemoglobin[:\s]+(\d+(?:\.\d+)?)',
-            ],
-            'systolic_bp': [
-                r'(?:systolic|sys)[\s:]+(\d{2,3})\s*(?:mmHg)?',
-                r'blood\s+pressure[\s:]+(\d{2,3})\s*[/\\]\s*\d{2,3}',
-                r'BP[\s:]+(\d{2,3})\s*[/\\]\s*\d{2,3}',
-            ],
-            'diastolic_bp': [
-                r'(?:diastolic|dia)[\s:]+(\d{2,3})\s*(?:mmHg)?',
-                r'blood\s+pressure[\s:]+\d{2,3}\s*[/\\]\s*(\d{2,3})',
-                r'BP[\s:]+\d{2,3}\s*[/\\]\s*(\d{2,3})',
-            ],
-            'total_cholesterol': [
-                r'(?:total\s+)?cholesterol[:\s]+(\d+(?:\.\d+)?)\s*(?:mg/dL|mg/dl)',
-                r'(?:total\s+)?cholesterol[:\s]+(\d+(?:\.\d+)?)',
-            ],
-            'ldl': [
-                r'(?:LDL|LDL-C|ldl|bad\s+cholesterol)[:\s]+(\d+(?:\.\d+)?)',
-                r'(?:LDL|ldl)[\s:]+(\d+)',
-            ],
-            'hdl': [
-                r'(?:HDL|HDL-C|hdl|good\s+cholesterol)[:\s]+(\d+(?:\.\d+)?)',
-                r'(?:HDL|hdl)[\s:]+(\d+)',
-            ],
-            'triglycerides': [
-                r'triglycerides[:\s]+(\d+(?:\.\d+)?)\s*(?:mg/dL|mg/dl)?',
-                r'(?:TRIG|TG)[:\s]+(\d+(?:\.\d+)?)',
-            ],
-            'bmi': [
-                r'BMI[:\s]+(\d+(?:\.\d+)?)',
-                r'body\s+mass\s+index[:\s]+(\d+(?:\.\d+)?)',
-            ],
-            'weight': [
-                r'weight[:\s]+(\d+(?:\.\d+)?)\s*(?:kg|lbs?|pounds?)',
-            ],
-            'height': [
-                r'height[:\s]+(\d+(?:\.\d+)?)\s*(?:cm|m|ft|inches?)',
-            ],
-        }
-    
-    def extract_metrics(self, text: str) -> Dict[str, Any]:
-        """
-        Extract medical metrics from report text.
-        
-        Args:
-            text: Cleaned text from PDF
-        
-        Returns:
-            Dict with extracted metrics
-        """
-        # Normalize text
-        text_lower = text.lower()
-        text_clean = text.replace('\n', ' ').replace('\t', ' ')
-        
-        results = {}
-        
-        # Extract demographic information
-        name = self._extract_name(text)
-        if name:
-            results['name'] = name
-        
-        age = self._extract_age(text)
-        if age:
-            results['age'] = age
-        
-        gender = self._extract_gender(text)
-        if gender:
-            results['gender'] = gender
-        
-        # Extract glucose
-        glucose = self._extract_metric(text_clean, 'glucose', text_lower)
-        if glucose:
-            results['glucose'] = glucose
-        
-        # Extract HbA1c
-        hba1c = self._extract_metric(text_clean, 'hba1c', text_lower)
-        if hba1c:
-            results['hba1c'] = hba1c
-        
-        # Extract blood pressure (both systolic and diastolic)
-        systolic = self._extract_metric(text_clean, 'systolic_bp', text_lower)
-        diastolic = self._extract_metric(text_clean, 'diastolic_bp', text_lower)
-        if systolic and diastolic:
-            results['blood_pressure'] = f"{int(systolic)}/{int(diastolic)}"
-        elif systolic:
-            results['blood_pressure_systolic'] = systolic
-        
-        # Extract cholesterol markers
-        total_chol = self._extract_metric(text_clean, 'total_cholesterol', text_lower)
-        if total_chol:
-            results['total_cholesterol'] = total_chol
-        
-        ldl = self._extract_metric(text_clean, 'ldl', text_lower)
-        if ldl:
-            results['ldl'] = ldl
-        
-        hdl = self._extract_metric(text_clean, 'hdl', text_lower)
-        if hdl:
-            results['hdl'] = hdl
-        
-        triglycerides = self._extract_metric(text_clean, 'triglycerides', text_lower)
-        if triglycerides:
-            results['triglycerides'] = triglycerides
-        
-        # Extract BMI
-        bmi = self._extract_metric(text_clean, 'bmi', text_lower)
-        if bmi:
-            results['bmi'] = bmi
-        
-        # Extract weight and height
-        weight = self._extract_metric(text_clean, 'weight', text_lower)
-        if weight:
-            results['weight'] = weight
-        
-        height = self._extract_metric(text_clean, 'height', text_lower)
-        if height:
-            results['height'] = height
-        
-        return results
-    
-    def _extract_metric(self, text: str, metric: str, text_lower: str) -> Optional[float]:
-        """Extract single metric using regex patterns."""
-        if metric not in self.patterns:
-            return None
-        
-        for pattern in self.patterns[metric]:
-            match = re.search(pattern, text_lower, re.IGNORECASE)
-            if match:
-                value = match.group(1)
-                return _safe_extract_number(value)
-        
-        return None
-    
+    """Extract demographics and common lab values from medical report text."""
+
+    KEYWORD_MAP = {
+        "cholesterol": ["total cholesterol", "cholesterol total", "cholesterol"],
+        "hdl": ["hdl cholesterol", "hdl-c", "hdl"],
+        "ldl": ["ldl cholesterol", "ldl-c", "ldl"],
+        "triglycerides": ["triglycerides", "triglyceride", "tg"],
+        "hba1c": ["hba1c", "hb a1c", "glycosylated haemoglobin", "glycosylated hemoglobin"],
+        "creatinine": ["serum creatinine", "creatinine"],
+        "urea": ["blood urea", "serum urea", "urea"],
+    }
+
+    MODEL_FEATURE_MAP = {
+        "glucose": ["Glucose", "glucose"],
+        "hba1c": ["hba1c"],
+        "cholesterol": ["chol", "cholesterol", "total_cholesterol"],
+        "hdl": ["hdl"],
+        "ldl": ["ldl"],
+        "triglycerides": ["triglycerides"],
+        "creatinine": ["creatinine"],
+        "urea": ["urea"],
+        "age": ["Age", "age"],
+        "sex": ["sex", "gender"],
+    }
+
+    _NUMBER = r"([0-9]{1,4}(?:\.[0-9]+)?)"
+
+    def parse(self, text: str) -> ParsedReport:
+        normalized = self._normalize(text)
+
+        parsed = {field: None for field in OUTPUT_FIELDS}
+        parsed["name"] = self._extract_name(normalized)
+        parsed["age"] = self._extract_age(normalized)
+        parsed["sex"] = self._extract_sex(normalized)
+        parsed["glucose"] = self._extract_glucose(normalized)
+
+        for field in (
+            "hba1c",
+            "cholesterol",
+            "hdl",
+            "ldl",
+            "triglycerides",
+            "creatinine",
+            "urea",
+        ):
+            parsed[field] = self._extract_by_keywords(normalized, self.KEYWORD_MAP[field])
+
+        return parsed
+
+    def extract_metrics(self, text: str) -> ParsedReport:
+        """Backward-compatible wrapper used by upload routes."""
+        return self.parse(text)
+
+    def extract_from_pdf(self, file_path: str) -> ParsedReport:
+        text = self._read_pdf_text(file_path)
+        if not text:
+            return {**{field: None for field in OUTPUT_FIELDS}, "error": "No text could be extracted from PDF"}
+        return self.parse(text)
+
+    @staticmethod
+    def _normalize(text: str) -> str:
+        text = text or ""
+        text = text.replace("\r", "\n")
+        text = re.sub(r"[|]+", " ", text)
+        text = re.sub(r"[_]{2,}", " ", text)
+        text = re.sub(r"\s+", " ", text)
+        return text.strip().lower()
+
     def _extract_name(self, text: str) -> Optional[str]:
-        """Extract patient name from report text."""
-        if 'name' not in self.patterns:
-            return None
-        
-        for pattern in self.patterns['name']:
-            match = re.search(pattern, text, re.IGNORECASE | re.MULTILINE)
-            if match:
-                name = match.group(1).strip()
-                # Filter out short matches or numbers
-                if len(name) >= 3 and not name.isdigit():
-                    return name
-        
+        stop_labels = (
+            "age/sex",
+            "age",
+            "sex",
+            "gender",
+            "patient id",
+            "patient no",
+            "uhid",
+            "lab no",
+            "sample",
+            "collected",
+            "reported",
+            "referred",
+            "doctor",
+        )
+        stop = "|".join(re.escape(label) for label in stop_labels)
+        patterns = [
+            rf"\bpatient\s+name\s*[:\-]?\s*([a-z][a-z .'\-]{{1,80}}?)(?=\s+(?:{stop})\b|$)",
+            rf"\bname\s+of\s+patient\s*[:\-]?\s*([a-z][a-z .'\-]{{1,80}}?)(?=\s+(?:{stop})\b|$)",
+        ]
+
+        for pattern in patterns:
+            match = re.search(pattern, text)
+            if not match:
+                continue
+            name = self._clean_name(match.group(1))
+            if name:
+                return name
         return None
-    
+
+    @staticmethod
+    def _clean_name(value: str) -> Optional[str]:
+        value = re.sub(r"\b(mr|mrs|ms|miss|master|dr)\.?\b", "", value or "")
+        value = re.sub(r"[^a-z .'\-]", " ", value)
+        value = re.sub(r"\s+", " ", value).strip(" .-'")
+
+        if not value:
+            return None
+        if len(value) < 3:
+            return None
+        if any(blocked in value for blocked in ("complete blood count", "blood report", "laboratory report")):
+            return None
+
+        parts = value.split()
+        if len(parts) > 6:
+            return None
+
+        return " ".join(part.capitalize() for part in parts)
+
     def _extract_age(self, text: str) -> Optional[int]:
-        """Extract patient age from report text."""
-        if 'age' not in self.patterns:
-            return None
-        
-        text_lower = text.lower()
-        
-        # Try age patterns first
-        for pattern in self.patterns['age']:
-            match = re.search(pattern, text_lower, re.IGNORECASE)
+        patterns = [
+            r"\bage\s*/\s*sex\s*[:\-]?\s*(\d{1,3})\s*(?:years?|yrs?|y)?\s*/\s*(?:male|female|m|f)\b",
+            r"\bage\s*[:\-]?\s*(\d{1,3})\s*(?:years?|yrs?|y)?\b",
+        ]
+        for pattern in patterns:
+            match = re.search(pattern, text)
             if match:
-                value = match.group(1)
-                # If it looks like a date (contains /)
-                if '/' in value or '-' in value:
-                    # Calculate age from DOB (approximate)
-                    try:
-                        import datetime
-                        parts = re.split(r'[/-]', value)
-                        if len(parts) == 3:
-                            month, day, year = int(parts[0]), int(parts[1]), int(parts[2])
-                            # Handle 2-digit years
-                            if year < 100:
-                                year = 1900 + year if year > 50 else 2000 + year
-                            dob = datetime.date(year, month, day)
-                            today = datetime.date.today()
-                            age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
-                            if 1 <= age <= 150:  # Sanity check
-                                return age
-                    except:
-                        pass
-                else:
-                    # Direct age number
-                    try:
-                        age = int(value)
-                        if 1 <= age <= 150:  # Sanity check
-                            return age
-                    except:
-                        pass
-        
+                age = self._to_int(match.group(1))
+                if age is not None and 0 < age <= 120:
+                    return age
         return None
-    
-    def _extract_gender(self, text: str) -> Optional[str]:
-        """Extract patient gender from report text."""
-        if 'gender' not in self.patterns:
-            return None
-        
-        text_lower = text.lower()
-        
-        for pattern in self.patterns['gender']:
-            match = re.search(pattern, text_lower, re.IGNORECASE)
+
+    def _extract_sex(self, text: str) -> Optional[str]:
+        patterns = [
+            r"\bage\s*/\s*sex\s*[:\-]?\s*\d{1,3}\s*(?:years?|yrs?|y)?\s*/\s*(male|female|m|f)\b",
+            r"\bsex\s*[:\-]?\s*(male|female|m|f)\b",
+            r"\bgender\s*[:\-]?\s*(male|female|m|f)\b",
+        ]
+        for pattern in patterns:
+            match = re.search(pattern, text)
             if match:
-                value = match.group(1).lower().strip()
-                # Normalize
-                if value.startswith('m'):
-                    return 'male'
-                elif value.startswith('f'):
-                    return 'female'
-                else:
-                    return value
-        
+                return self._normalize_sex(match.group(1))
         return None
-    
-    def extract_from_pdf(self, file_path: str) -> Dict[str, Any]:
-        """
-        Extract metrics from PDF file.
-        
-        Args:
-            file_path: Path to PDF file
-        
-        Returns:
-            Dict with extracted metrics
-        """
+
+    @staticmethod
+    def _normalize_sex(value: str) -> Optional[str]:
+        value = (value or "").strip().lower()
+        if value in {"m", "male"}:
+            return "male"
+        if value in {"f", "female"}:
+            return "female"
+        return None
+
+    def _extract_glucose(self, text: str) -> Optional[float]:
+        fasting_patterns = [
+            rf"\bfasting\s+(?:blood\s+)?(?:plasma\s+)?glucose\b[^\d]{{0,35}}{self._NUMBER}",
+            rf"\bglucose\s+(?:plasma\s+)?fasting\b[^\d]{{0,35}}{self._NUMBER}",
+            rf"\bfbs\b[^\d]{{0,35}}{self._NUMBER}",
+        ]
+        fasting = self._extract_from_patterns(text, fasting_patterns)
+        if fasting is not None:
+            return fasting
+
+        mean_patterns = [
+            rf"\bmean\s+blood\s+glucose\b[^\d]{{0,35}}{self._NUMBER}",
+            rf"\bestimated\s+average\s+glucose\b[^\d]{{0,35}}{self._NUMBER}",
+            rf"\beag\b[^\d]{{0,35}}{self._NUMBER}",
+        ]
+        return self._extract_from_patterns(text, mean_patterns)
+
+    def _extract_by_keywords(self, text: str, keywords: Iterable[str]) -> Optional[float]:
+        for keyword in keywords:
+            escaped = re.escape(keyword.lower())
+            patterns = [
+                rf"\b{escaped}\b\s*(?:\([^)]*\))?\s*[:=\-]?\s*(?:result|value)?\s*[^\d]{{0,25}}{self._NUMBER}",
+                rf"\b{escaped}\b\s+(?:serum|plasma|blood)?\s*[^\d]{{0,25}}{self._NUMBER}",
+            ]
+            value = self._extract_from_patterns(text, patterns)
+            if value is not None:
+                return value
+        return None
+
+    def _extract_from_patterns(self, text: str, patterns: Iterable[str]) -> Optional[float]:
+        for pattern in patterns:
+            match = re.search(pattern, text)
+            if not match:
+                continue
+            value = self._to_float(match.group(1))
+            if value is not None:
+                return value
+        return None
+
+    @staticmethod
+    def _to_float(value: str) -> Optional[float]:
         try:
-            # Try pdfplumber first
+            number = float(str(value).strip())
+        except (TypeError, ValueError):
+            return None
+        if number < 0:
+            return None
+        return int(number) if number.is_integer() else number
+
+    @staticmethod
+    def _to_int(value: str) -> Optional[int]:
+        try:
+            return int(float(str(value).strip()))
+        except (TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def _read_pdf_text(file_path: str) -> str:
+        try:
+            import pdfplumber
+
+            with pdfplumber.open(file_path) as pdf:
+                return "\n".join(page.extract_text() or "" for page in pdf.pages)
+        except ImportError:
+            pass
+
+        try:
+            import fitz
+
+            document = fitz.open(file_path)
             try:
-                import pdfplumber
-                text = ""
-                with pdfplumber.open(file_path) as pdf:
-                    for page in pdf.pages:
-                        extracted_text = page.extract_text()
-                        if extracted_text:
-                            text += extracted_text + "\n"
-            except ImportError:
-                # Fallback to PyMuPDF
-                try:
-                    import fitz
-                    text = ""
-                    doc = fitz.open(file_path)
-                    for page in doc:
-                        text += page.get_text() + "\n"
-                    doc.close()
-                except ImportError:
-                    return {
-                        "error": "PDF extraction requires pdfplumber or PyMuPDF. Install with: pip install pdfplumber"
-                    }
-            
-            if not text:
-                return {"error": "No text could be extracted from PDF"}
-            
-            # Extract metrics from text
-            metrics = self.extract_metrics(text)
-            metrics['extracted_text_preview'] = text[:500]  # First 500 chars for reference
-            
-            return metrics
-        
-        except Exception as e:
-            return {"error": f"Failed to parse PDF: {str(e)}"}
+                return "\n".join(page.get_text() or "" for page in document)
+            finally:
+                document.close()
+        except ImportError as exc:
+            raise RuntimeError("PDF extraction requires pdfplumber or PyMuPDF") from exc
 
 
-def get_pdf_parser():
-    """Get a PDF parser instance."""
+def get_pdf_parser() -> MedicalReportParser:
     return MedicalReportParser()

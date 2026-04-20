@@ -6,6 +6,7 @@ Ensures missing data is handled realistically (not with zeros).
 """
 
 from typing import Dict, List, Tuple, Any
+from health_risk_engine.pdf_parser import CRITICAL_FEATURES, map_to_model_features, get_missing_features
 
 
 # ============================================================================
@@ -356,8 +357,16 @@ def prepare_prediction_input(raw_data: Dict[str, Any], model_type: str = 'heart'
         }
     """
     
-    # Step 1: Validate
-    cleaned, missing = validate_input(raw_data, model_type)
+    # Step 1: Map parsed report aliases to exact model feature names, then validate.
+    mapped_features = map_to_model_features(raw_data) if model_type == 'heart' else {}
+    prediction_data = {
+        **raw_data,
+        **{key: value for key, value in mapped_features.items() if value is not None}
+    }
+
+    cleaned, missing = validate_input(prediction_data, model_type)
+    if model_type == 'heart':
+        missing = get_missing_features(mapped_features)
     initial_missing_count = len(missing)
     
     # Step 2: Impute

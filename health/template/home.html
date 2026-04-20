@@ -132,6 +132,18 @@
     .test-results .card-icon { background: linear-gradient(45deg, #5d4c2a, #8d5f18); }
     .appointments .card-icon { background: linear-gradient(45deg, #3d5675, #2f4866); }
     .smartwatch .card-icon { background: linear-gradient(45deg, #4b617d, #304a69); }
+    .live-monitor .card-icon { background: linear-gradient(45deg, #ff6b6b, #e74c3c); animation: pulse-glow 2s ease-in-out infinite; }
+    
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 15px rgba(255, 107, 107, 0.5); }
+      50% { box-shadow: 0 0 25px rgba(255, 107, 107, 0.8); }
+    }
+    
+    .live-monitor {
+      border: 1px solid rgba(255, 107, 107, 0.3) !important;
+      background: linear-gradient(165deg, rgba(31, 43, 65, 0.9), rgba(32, 54, 84, 0.85)) !important;
+    }
+    
     .card-title { font-size: 1.5rem; color: #f7fbff; font-weight: 600; }
     .card-content { color: #d5deea; line-height: 1.6; }
     .record-item {
@@ -301,7 +313,7 @@
     #particles-js { position: fixed; width: 100%; height: 100%; top: 0; left: 0; z-index: -1; }
     .quick-actions {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(5, 1fr);
       gap: 20px;
       margin-top: 40px;
     }
@@ -322,6 +334,161 @@
     .quick-action i { font-size: 2rem; margin-bottom: 15px; color: #ffae3c; }
     .quick-action h4 { color: #f4f7fc; margin-bottom: 10px; }
     .quick-action p { color: #d5deea; font-size: 0.9rem; }
+    .dashboard-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 30px; }
+    .control-center {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
+      gap: 26px;
+      align-items: start;
+    }
+    .health-status-card {
+      grid-column: 1 / -1;
+      background: linear-gradient(155deg, #162a45, #0f1b2d);
+      border: 1px solid rgba(255, 153, 0, 0.34);
+      border-radius: 18px;
+      padding: 34px;
+      box-shadow: 0 18px 40px rgba(9, 18, 31, 0.42);
+      color: #f7fbff;
+    }
+    .status-topline {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .status-eyebrow {
+      color: #ffb74a;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.82rem;
+      margin-bottom: 8px;
+    }
+    .status-title {
+      font-size: 2.25rem;
+      line-height: 1.1;
+      margin-bottom: 10px;
+      color: #ffffff;
+    }
+    .risk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .risk-low { background: rgba(39, 174, 96, 0.18); color: #63e08e; border: 1px solid rgba(99, 224, 142, 0.35); }
+    .risk-medium { background: rgba(255, 153, 0, 0.18); color: #ffbc52; border: 1px solid rgba(255, 188, 82, 0.38); }
+    .risk-high { background: rgba(231, 76, 60, 0.18); color: #ff7b6e; border: 1px solid rgba(255, 123, 110, 0.4); }
+    .status-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .metric-tile {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .metric-label { color: #b7c2d0; font-size: 0.86rem; margin-bottom: 7px; }
+    .metric-value { color: #ffffff; font-size: 1.25rem; font-weight: 800; }
+    .status-detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .compact-panel {
+      background: linear-gradient(165deg, var(--aws-navy-800), #203654);
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid var(--aws-border);
+      box-shadow: 0 12px 28px rgba(18, 30, 48, 0.28);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .compact-panel:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 16px 32px rgba(9, 18, 31, 0.36);
+    }
+    .panel-title {
+      color: #f7fbff;
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .panel-title i { color: #ffae3c; }
+    .issue-list, .trend-list, .alert-list, .med-list { display: grid; gap: 10px; }
+    .issue-item, .trend-item, .med-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: #d5deea;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .issue-item:last-child, .trend-item:last-child, .med-row:last-child { border-bottom: 0; }
+    .action-note {
+      background: rgba(255, 153, 0, 0.12);
+      color: #ffd08a;
+      border-left: 4px solid var(--aws-orange);
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 18px;
+      font-weight: 700;
+    }
+    .checklist { display: grid; gap: 12px; }
+    .action-check {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #eef3fb;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .action-check:hover { background: rgba(255, 255, 255, 0.14); }
+    .action-check input { width: 18px; height: 18px; accent-color: var(--aws-orange); }
+    .alert-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+    .alert-high { background: rgba(231, 76, 60, 0.18); color: #ff8a7f; border: 1px solid rgba(255, 138, 127, 0.35); }
+    .alert-medium { background: rgba(255, 153, 0, 0.16); color: #ffca72; border: 1px solid rgba(255, 202, 114, 0.32); }
+    .alert-low { background: rgba(39, 174, 96, 0.16); color: #74e398; border: 1px solid rgba(116, 227, 152, 0.32); }
+    .trend-up { color: #ff8a7f; font-weight: 800; }
+    .trend-down { color: #74e398; font-weight: 800; }
+    .empty-copy { color: #b7c2d0; line-height: 1.6; }
+    .insights-list {
+      display: grid;
+      gap: 12px;
+    }
+    .insight-item {
+      background: rgba(78, 205, 196, 0.12);
+      color: #a0e4e0;
+      border-left: 4px solid #4ecdc4;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+    .insight-item:before {
+      content: "💡 ";
+      margin-right: 4px;
+    }
 
     .hospital-map-content { max-width: 1100px; }
     .hospital-map-layout {
@@ -431,7 +598,18 @@
       font-size: 0.95rem;
     }
     
-    @media (max-width: 1200px) { .dashboard-grid { grid-template-columns: 1fr; } }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 30px rgba(255, 68, 68, 0.5); }
+      50% { box-shadow: 0 0 50px rgba(255, 68, 68, 0.8); }
+    }
+    
+    @media (max-width: 1200px) { .dashboard-grid, .control-center { grid-template-columns: 1fr; } }
+    @media (max-width: 980px) {
+      .status-detail-grid { grid-template-columns: 1fr; }
+      .status-metrics { grid-template-columns: 1fr 1fr; }
+      .status-topline { flex-direction: column; }
+      .quick-actions { grid-template-columns: repeat(3, 1fr); }
+    }
     @media (max-width: 768px) {
       .main-content { padding: 20px; }
       .dashboard-title { font-size: 2rem; }
@@ -441,6 +619,7 @@
       .form-row { grid-template-columns: 1fr; }
       .checkbox-group { grid-template-columns: 1fr; }
       .hospital-map-layout { grid-template-columns: 1fr; }
+      .quick-actions { grid-template-columns: repeat(2, 1fr); }
       #hospitalMap { height: 360px; }
     }
   </style>
@@ -726,133 +905,102 @@
   </div>
 
   <div class="main-content">
+    <!-- High Risk Alert Banner -->
+    <div id="homeHighRiskAlert" style="display: none; background: linear-gradient(135deg, #ff6b6b 0%, #ff8e8e 100%); border: 3px solid #ff4444; border-radius: 15px; padding: 25px; margin-bottom: 30px; animation: pulse 2s infinite; box-shadow: 0 0 30px rgba(255, 68, 68, 0.5);">
+      <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+        <i class="fas fa-siren" style="font-size: 1.8rem; color: white;"></i>
+        <h2 style="color: white; font-size: 1.5rem; margin: 0;">HIGH RISK DETECTED</h2>
+      </div>
+      <p style="color: white; font-size: 1rem; margin: 0; margin-left: 33px;">Your health metrics indicate high risk. <a href="http://127.0.0.1:5000/emergency" style="color: white; font-weight: bold; text-decoration: underline;">Go to Emergency</a> or call 112 for immediate medical attention.</p>
+    </div>
+    
     <div class="dashboard-header">
       <h1 class="dashboard-title">Welcome to AI Healthcare Dashboard</h1>
       <p class="dashboard-subtitle">Your comprehensive health management platform</p>
     </div>
 
+    <div class="control-center">
+      <section class="health-status-card">
+        <div class="status-topline">
+          <div>
+            <div class="status-eyebrow">Your Health Today</div>
+            <h2 class="status-title" id="healthStatusTitle">Loading health status...</h2>
+            <p class="empty-copy" id="healthStatusSubtitle">Checking your latest saved assessment.</p>
+          </div>
+          <div class="risk-badge risk-low" id="riskLevelBadge"><i class="fas fa-heartbeat"></i> --</div>
+        </div>
+        <div class="status-metrics">
+          <div class="metric-tile">
+            <div class="metric-label">Risk</div>
+            <div class="metric-value" id="riskPercent">--</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-label">Trend</div>
+            <div class="metric-value" id="riskTrend">--</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-label">Glucose</div>
+            <div class="metric-value" id="glucoseMetric">--</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-label">BMI</div>
+            <div class="metric-value" id="bmiMetric">--</div>
+          </div>
+        </div>
+        <div class="status-detail-grid">
+          <div>
+            <div class="panel-title"><i class="fas fa-triangle-exclamation"></i> Top Issues</div>
+            <div class="issue-list" id="topIssuesList"></div>
+          </div>
+          <div>
+            <div class="panel-title"><i class="fas fa-bolt"></i> Recommended Action</div>
+            <div class="action-note" id="recommendedAction">Run a health assessment to personalize your next step.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="compact-panel">
+        <div class="panel-title"><i class="fas fa-list-check"></i> Today's Actions</div>
+        <div class="checklist" id="todayActions">
+          <label class="action-check"><input type="checkbox" data-action="walk"> Walk 30 mins</label>
+          <label class="action-check"><input type="checkbox" data-action="bp"> Check BP</label>
+          <label class="action-check"><input type="checkbox" data-action="water"> Drink water</label>
+        </div>
+      </section>
+
+      <section class="compact-panel">
+        <div class="panel-title"><i class="fas fa-bell"></i> Smart Alerts</div>
+        <div class="alert-list" id="smartAlerts"></div>
+      </section>
+
+      <section class="compact-panel">
+        <div class="panel-title"><i class="fas fa-lightbulb"></i> Smart Insights</div>
+        <div class="insights-list" id="smartInsightsList" style="display: none;">
+          <div id="insightsContent"></div>
+        </div>
+        <div id="insightsPlaceholder" class="empty-copy">Insights available after assessment</div>
+      </section>
+
+      <section class="compact-panel">
+        <div class="panel-title"><i class="fas fa-arrow-trend-up"></i> Quick Trends</div>
+        <div class="trend-list" id="quickTrends"></div>
+        <div class="action-buttons">
+          <button class="btn btn-primary" onclick="window.location.href='http://127.0.0.1:5000/health-history'">View Detailed Trends</button>
+        </div>
+      </section>
+
+      <section class="compact-panel">
+        <div class="panel-title"><i class="fas fa-pills"></i> Medication Summary</div>
+        <div class="med-list" id="medicationSummary">
+          <div class="empty-copy">Loading medications...</div>
+        </div>
+        <div class="action-buttons">
+          <button class="btn btn-primary" onclick="window.location.href='http://127.0.0.1:5000/health-plan-medication'">Open Medication Tracker</button>
+        </div>
+      </section>
+    </div>
+
     <div class="dashboard-grid">
-      <div class="dashboard-card medical-records">
-        <div class="card-header">
-          <div class="card-icon"><i class="fas fa-file-medical"></i></div>
-          <h3 class="card-title">Medical Records</h3>
-        </div>
-        <div class="card-content">
-          <div class="records-container" id="recordsContainer">
-            <div class="record-item">
-              <div class="record-date">March 15, 2025</div>
-              <div class="record-title">Annual Physical Examination</div>
-              <div class="record-description">Complete health checkup with blood work and vital signs assessment.</div>
-            </div>
-            <div class="record-item">
-              <div class="record-date">February 8, 2025</div>
-              <div class="record-title">Cardiology Consultation</div>
-              <div class="record-description">ECG and stress test results show normal heart function.</div>
-            </div>
-            <div class="record-item">
-              <div class="record-date">January 20, 2025</div>
-              <div class="record-title">Diabetes Management</div>
-              <div class="record-description">HbA1c levels monitored, medication adjusted accordingly.</div>
-            </div>
-          </div>
-          <div class="action-buttons">
-            <button class="btn btn-primary" onclick="viewAllRecords()">View All Records</button>
-            <button class="btn btn-secondary" onclick="openAddRecordModal()">Add New Record</button>
-          </div>
-        </div>
-      </div>
-      <div class="dashboard-card symptoms">
-        <div class="card-header">
-          <div class="card-icon"><i class="fas fa-thermometer-half"></i></div>
-          <h3 class="card-title">Current Symptoms</h3>
-        </div>
-        <div class="card-content">
-          <div id="symptomsContainer">
-            <div class="symptom-item">
-              <span class="symptom-name">Headache</span>
-              <span class="severity-indicator severity-medium">Moderate</span>
-            </div>
-            <div class="symptom-item">
-              <span class="symptom-name">Fatigue</span>
-              <span class="severity-indicator severity-low">Mild</span>
-            </div>
-            <div class="symptom-item">
-              <span class="symptom-name">Joint Pain</span>
-              <span class="severity-indicator severity-high">Severe</span>
-            </div>
-            <div class="symptom-item">
-              <span class="symptom-name">Sleep Issues</span>
-              <span class="severity-indicator severity-medium">Moderate</span>
-            </div>
-          </div>
-          <div class="action-buttons">
-            <button class="btn btn-primary" onclick="trackSymptoms()">Track Symptoms</button>
-            <button class="btn btn-secondary" onclick="openAddSymptomModal()">Add Symptom</button>
-          </div>
-        </div>
-      </div>
-      <div class="dashboard-card test-results">
-        <div class="card-header">
-          <div class="card-icon"><i class="fas fa-flask"></i></div>
-          <h3 class="card-title">Latest Test Results</h3>
-        </div>
-        <div class="card-content">
-          <div class="test-item">
-            <div class="test-name">
-              <span>Blood Glucose</span>
-              <span class="test-status status-normal">Normal</span>
-            </div>
-            <div class="test-value">95 mg/dL (Normal: 70-100 mg/dL)</div>
-          </div>
-          <div class="test-item">
-            <div class="test-name">
-              <span>Cholesterol</span>
-              <span class="test-status status-abnormal">High</span>
-            </div>
-            <div class="test-value">245 mg/dL (Normal: <200 mg/dL)</div>
-          </div>
-          <div class="test-item">
-            <div class="test-name">
-              <span>Blood Pressure</span>
-              <span class="test-status status-normal">Normal</span>
-            </div>
-            <div class="test-value">120/80 mmHg (Normal: <120/80 mmHg)</div>
-          </div>
-          <div class="test-item">
-            <div class="test-name">
-              <span>Hemoglobin A1C</span>
-              <span class="test-status status-pending">Pending</span>
-            </div>
-            <div class="test-value">Results expected by March 25, 2025</div>
-          </div>
-          <div class="action-buttons">
-            <button class="btn btn-primary" onclick="viewAllTests()">View All Results</button>
-            <button class="btn btn-secondary" onclick="scheduleTest()">Schedule Test</button>
-          </div>
-        </div>
-      </div>
-      <div class="dashboard-card appointments">
-        <div class="card-header">
-          <div class="card-icon"><i class="fas fa-calendar-check"></i></div>
-          <h3 class="card-title">Upcoming Appointments</h3>
-        </div>
-        <div class="card-content">
-          <div class="record-item">
-            <div class="record-date">March 28, 2025 - 10:00 AM</div>
-            <div class="record-title">Dr. Sarah Johnson - Cardiology</div>
-            <div class="record-description">Follow-up consultation for heart health monitoring.</div>
-          </div>
-          <div class="record-item">
-            <div class="record-date">April 5, 2025 - 2:30 PM</div>
-            <div class="record-title">Dr. Michael Chen - General Medicine</div>
-            <div class="record-description">Quarterly health assessment and medication review.</div>
-          </div>
-          <div class="action-buttons">
-            <button class="btn btn-primary" onclick="viewAllAppointments()">View All</button>
-            <button class="btn btn-secondary" onclick="scheduleAppointment()">Book New</button>
-          </div>
-        </div>
-      </div>
       <div class="dashboard-card smartwatch">
         <div class="card-header">
           <div class="card-icon"><i class="fas fa-heartbeat"></i></div>
@@ -880,35 +1028,92 @@
           </div>
         </div>
       </div>
+      <div class="dashboard-card live-monitor">
+        <div class="card-header">
+          <div class="card-icon"><i class="fas fa-watch"></i></div>
+          <h3 class="card-title">⌚ Live Health Monitor (Simulated)</h3>
+          <div style="font-size: 0.75rem; color: #ffc107; background: rgba(255, 193, 7, 0.2); padding: 4px 8px; border-radius: 4px; margin-left: auto;">SIMULATED DATA</div>
+        </div>
+        <div class="card-content">
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+            <!-- Heart Rate -->
+            <div style="background: rgba(255, 107, 107, 0.1); border: 2px solid rgba(255, 107, 107, 0.3); border-radius: 12px; padding: 15px; text-align: center;">
+              <div style="color: rgba(255, 255, 255, 0.7); font-size: 0.9rem; margin-bottom: 8px;">❤️ Heart Rate</div>
+              <div style="font-size: 2.2rem; font-weight: bold; color: #ff6b6b;" id="heartRateValue">--</div>
+              <div style="color: rgba(255, 255, 255, 0.6); font-size: 0.85rem;">bpm</div>
+              <div id="heartRateAlert" style="display: none; margin-top: 8px; color: #ff6b6b; font-size: 0.8rem; font-weight: bold;">⚠️ High</div>
+            </div>
+
+            <!-- Blood Oxygen -->
+            <div style="background: rgba(78, 205, 196, 0.1); border: 2px solid rgba(78, 205, 196, 0.3); border-radius: 12px; padding: 15px; text-align: center;">
+              <div style="color: rgba(255, 255, 255, 0.7); font-size: 0.9rem; margin-bottom: 8px;">💨 Blood Oxygen</div>
+              <div style="font-size: 2.2rem; font-weight: bold; color: #4ecdc4;" id="oxygenValue">--</div>
+              <div style="color: rgba(255, 255, 255, 0.6); font-size: 0.85rem;">SpO2 %</div>
+              <div id="oxygenAlert" style="display: none; margin-top: 8px; color: #ff6b6b; font-size: 0.8rem; font-weight: bold;">⚠️ Low</div>
+            </div>
+
+            <!-- Steps -->
+            <div style="background: rgba(102, 205, 170, 0.1); border: 2px solid rgba(102, 205, 170, 0.3); border-radius: 12px; padding: 15px; text-align: center;">
+              <div style="color: rgba(255, 255, 255, 0.7); font-size: 0.9rem; margin-bottom: 8px;">👟 Steps</div>
+              <div style="font-size: 2.2rem; font-weight: bold; color: #66cdaa;" id="stepsValue">--</div>
+              <div style="color: rgba(255, 255, 255, 0.6); font-size: 0.85rem;">today</div>
+            </div>
+          </div>
+
+          <!-- Status Bar -->
+          <div id="monitorStatus" style="background: rgba(78, 205, 196, 0.2); border-left: 4px solid #4ecdc4; border-radius: 8px; padding: 12px; margin-bottom: 15px; font-size: 0.9rem; color: rgba(255, 255, 255, 0.8);">
+            ⏹️ Monitoring: <strong style="color: #4ecdc4;">Stopped</strong> | Last update: <span id="lastUpdate">--</span>
+          </div>
+
+          <!-- Control Buttons -->
+          <div class="action-buttons">
+            <button class="btn btn-primary" id="startMonitorBtn" onclick="startLiveMonitor()">
+              <i class="fas fa-play"></i> Start Monitoring
+            </button>
+            <button class="btn btn-secondary" id="stopMonitorBtn" onclick="stopLiveMonitor()" style="display: none;">
+              <i class="fas fa-stop"></i> Stop Monitoring
+            </button>
+            <button class="btn btn-secondary" onclick="resetMonitorData()">
+              <i class="fas fa-redo"></i> Reset
+            </button>
+          </div>
+
+          <!-- Info Note -->
+          <div style="margin-top: 15px; padding: 12px; background: rgba(255, 193, 7, 0.1); border-left: 4px solid #ffc107; border-radius: 8px; font-size: 0.85rem; color: rgba(255, 255, 255, 0.8);">
+            <strong>ℹ️ Note:</strong> This is a simulated health monitoring feature for demonstration purposes only. Real device integration would require actual smartwatch/fitness tracker data.
+          </div>
+        </div>
+      </div>
     </div>
+
     <div class="quick-actions">
-      <div class="quick-action" onclick="emergencyContact()">
+      <div class="quick-action" onclick="window.location.href='http://127.0.0.1:5000/emergency'">
         <i class="fas fa-ambulance"></i>
         <h4>Emergency</h4>
         <p>Quick access to emergency services</p>
       </div>
       <div class="quick-action" onclick="aiDiagnosis()">
         <i class="fas fa-robot"></i>
-        <h4>AI Diagnosis</h4>
+        <h4>AI-Powered Disease Prediction</h4>
         <p>ML-powered disease prediction from symptoms</p>
       </div>
       <div class="quick-action" onclick="window.location.href='http://127.0.0.1:5000/dashboard'">
         <i class="fas fa-heartbeat"></i>
-        <h4>Health Risk Predictor</h4>
+        <h4>Personalized Health Risk Assessment</h4>
         <p>Open the unified health prediction dashboard</p>
       </div>
       <div class="quick-action" onclick="medicationReminder()">
         <i class="fas fa-pills"></i>
-        <h4>Medications</h4>
-        <p>Manage your medication schedule</p>
+        <h4>Start AI Health Analysis</h4>
+        <p>Manage your medication and health plan</p>
       </div>
-      <div class="quick-action" onclick="openHospitalMapModal()">
-        <i class="fas fa-map-marked-alt"></i>
+      <div class="quick-action" onclick="window.location.href='http://127.0.0.1:5000/emergency'">
+        <i class="fas fa-hospital"></i>
         <h4>Nearby Hospitals</h4>
-        <p>Click map and find hospitals near you</p>
+        <p>Find hospitals and emergency contacts</p>
       </div>
-    
     </div>
+  </div>
   </div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
@@ -1547,6 +1752,351 @@
       }
     }
 
+    function getDashboardUserId() {
+      return localStorage.getItem('user_id') || localStorage.getItem('session_id') || '';
+    }
+
+    function toNumber(value) {
+      if (value === null || value === undefined || value === '') return null;
+      const number = Number(value);
+      return Number.isFinite(number) ? number : null;
+    }
+
+    function systolicFromBp(value) {
+      if (value === null || value === undefined || value === '') return null;
+      const first = String(value).split('/')[0].trim();
+      return toNumber(first);
+    }
+
+    function reportValue(report, keys) {
+      for (const key of keys) {
+        const value = report?.[key];
+        if (value !== null && value !== undefined && value !== '') return value;
+      }
+      return null;
+    }
+
+    function riskInfo(score) {
+      const risk = toNumber(score);
+      if (risk === null) return { level: 'No Data', percent: '--', className: 'risk-low' };
+      if (risk > 0.7) return { level: 'High', percent: `${Math.round(risk * 100)}%`, className: 'risk-high' };
+      if (risk > 0.4) return { level: 'Medium', percent: `${Math.round(risk * 100)}%`, className: 'risk-medium' };
+      return { level: 'Low', percent: `${Math.round(risk * 100)}%`, className: 'risk-low' };
+    }
+
+    function buildIssueList(report) {
+      const issues = [];
+      const bp = systolicFromBp(reportValue(report, ['user_bp', 'blood_pressure', 'bp']));
+      const bmi = toNumber(reportValue(report, ['user_bmi', 'bmi']));
+      const glucose = toNumber(reportValue(report, ['user_glucose', 'glucose']));
+
+      if (bp !== null && bp > 140) issues.push('High BP');
+      if (bmi !== null && bmi > 30) issues.push('BMI > 30');
+      if (glucose !== null && glucose > 140) issues.push('High glucose');
+
+      return issues.slice(0, 2);
+    }
+
+    function buildAlerts(report) {
+      const alerts = [];
+      const bp = systolicFromBp(reportValue(report, ['user_bp', 'blood_pressure', 'bp']));
+      const bmi = toNumber(reportValue(report, ['user_bmi', 'bmi']));
+      const glucose = toNumber(reportValue(report, ['user_glucose', 'glucose']));
+
+      if (bp !== null && bp > 140) alerts.push({ level: 'HIGH', text: 'High BP detected', className: 'alert-high' });
+      if (glucose !== null && glucose > 140) alerts.push({ level: 'HIGH', text: 'High glucose detected', className: 'alert-high' });
+      if (bmi !== null && bmi > 30) alerts.push({ level: 'MEDIUM', text: 'Obesity risk', className: 'alert-medium' });
+
+      return alerts.slice(0, 2);
+    }
+
+    function recommendationFor(report, issues) {
+      if (issues.includes('High BP')) return 'Reduce salt + walk daily';
+      if (issues.includes('High glucose')) return 'Limit sugar + check glucose';
+      if (issues.includes('BMI > 30')) return 'Walk 30 mins + reduce portions';
+      return report ? 'Maintain routine + check weekly' : 'Run a health assessment to personalize your next step';
+    }
+
+    function formatTrend(latestValue, previousValue, suffix = '') {
+      const latest = toNumber(latestValue);
+      const previous = toNumber(previousValue);
+      if (latest === null || previous === null) return '--';
+      const delta = latest - previous;
+      const arrow = delta > 0 ? '↑' : delta < 0 ? '↓' : '→';
+      const sign = delta > 0 ? '+' : '';
+      return `${arrow} ${sign}${Number(delta.toFixed(1))}${suffix}`;
+    }
+
+    function renderControlCenter(latest, previous) {
+      const risk = riskInfo(latest?.risk_score);
+      const trendDelta = latest && previous ? (toNumber(latest.risk_score) - toNumber(previous.risk_score)) * 100 : null;
+      const trendText = trendDelta === null || !Number.isFinite(trendDelta)
+        ? '--'
+        : `${trendDelta > 0 ? '↑ Increased' : trendDelta < 0 ? '↓ Decreased' : '→ Stable'}`;
+      const issues = buildIssueList(latest);
+      const alerts = buildAlerts(latest);
+
+      document.getElementById('healthStatusTitle').textContent = latest ? `${risk.level} Risk (${risk.percent})` : 'No saved health assessment';
+      document.getElementById('healthStatusSubtitle').textContent = latest ? 'Based on your latest saved report.' : 'Open Health Risk Predictor and save an assessment.';
+      const badge = document.getElementById('riskLevelBadge');
+      badge.className = `risk-badge ${risk.className}`;
+      badge.innerHTML = `<i class="fas fa-heartbeat"></i> ${risk.level}`;
+      document.getElementById('riskPercent').textContent = risk.percent;
+      document.getElementById('riskTrend').textContent = trendText;
+      document.getElementById('glucoseMetric').textContent = reportValue(latest, ['user_glucose', 'glucose']) ?? '--';
+      document.getElementById('bmiMetric').textContent = reportValue(latest, ['user_bmi', 'bmi']) ?? '--';
+      document.getElementById('recommendedAction').textContent = recommendationFor(latest, issues);
+
+      document.getElementById('topIssuesList').innerHTML = issues.length
+        ? issues.map(issue => `<div class="issue-item"><span>${issue}</span><strong>Action needed</strong></div>`).join('')
+        : '<div class="empty-copy">No major issues detected from the latest report.</div>';
+
+      document.getElementById('smartAlerts').innerHTML = alerts.length
+        ? alerts.map(alert => `<span class="alert-badge ${alert.className}">[${alert.level}] ${alert.text}</span>`).join('')
+        : '<span class="alert-badge alert-low">[LOW] No urgent alerts</span>';
+
+      const riskTrend = latest && previous ? formatTrend(toNumber(latest.risk_score) * 100, toNumber(previous.risk_score) * 100, '%') : '--';
+      const glucoseTrend = latest && previous ? formatTrend(reportValue(latest, ['user_glucose', 'glucose']), reportValue(previous, ['user_glucose', 'glucose'])) : '--';
+      const bmiTrend = latest && previous ? formatTrend(reportValue(latest, ['user_bmi', 'bmi']), reportValue(previous, ['user_bmi', 'bmi'])) : '--';
+      document.getElementById('quickTrends').innerHTML = `
+        <div class="trend-item"><span>Risk</span><strong class="${riskTrend.includes('↑') ? 'trend-up' : 'trend-down'}">${riskTrend}</strong></div>
+        <div class="trend-item"><span>Glucose</span><strong class="${glucoseTrend.includes('↑') ? 'trend-up' : 'trend-down'}">${glucoseTrend}</strong></div>
+        <div class="trend-item"><span>BMI</span><strong class="${bmiTrend.includes('↑') ? 'trend-up' : 'trend-down'}">${bmiTrend}</strong></div>
+      `;
+    }
+
+    async function loadControlCenter() {
+      const userId = getDashboardUserId();
+      if (!userId) {
+        renderControlCenter(null, null);
+        return;
+      }
+
+      try {
+        const response = await fetch(`http://127.0.0.1:5000/api/health-history?user_id=${encodeURIComponent(userId)}`);
+        if (!response.ok) throw new Error(`Health history ${response.status}`);
+        const data = await response.json();
+        renderControlCenter(data.latest, data.previous);
+        
+        // Load and render smart insights
+        if (data.latest) {
+          loadAndRenderInsights(data.latest);
+        } else {
+          renderSmartInsights(null);
+        }
+      } catch (error) {
+        console.error('Dashboard health summary failed:', error);
+        renderControlCenter(null, null);
+        renderSmartInsights(null);
+      }
+    }
+
+    async function loadAndRenderInsights(latestReport) {
+      try {
+        console.log('[Smart Insights] Loading insights for report:', latestReport);
+        
+        // Use the ACTUAL risk scores from the saved report - don't recalculate!
+        const risks = {
+          overall_risk: latestReport.risk_score || 0,
+          diabetes_risk: latestReport.diabetes_risk || 0,
+          heart_risk: latestReport.heart_risk || 0
+        };
+        
+        // Use explanations if available in report
+        const explanations = latestReport.explanations || {};
+        
+        console.log('[Smart Insights] Using report risks:', risks);
+        console.log('[Smart Insights] Using report explanations:', explanations);
+        
+        // Generate insights from the actual report data
+        const insights = generateInsightsFromReportData(latestReport, risks, explanations);
+        
+        console.log('[Smart Insights] Generated insights:', insights);
+        renderSmartInsights(insights);
+      } catch (error) {
+        console.error('[Smart Insights] Failed to load insights:', error);
+        renderSmartInsights(null);
+      }
+    }
+
+    function generateInsightsFromReportData(report, risks, explanations) {
+      const insights = [];
+      
+      // Use stored explanations if available
+      if (explanations && typeof explanations === 'object') {
+        for (const [key, value] of Object.entries(explanations)) {
+          if (value && typeof value === 'string' && value.length > 0) {
+            insights.push(value);
+          }
+        }
+      }
+
+      // Add risk-based insights using ACTUAL report risk scores
+      const overallRisk = risks.overall_risk || 0;
+      const diabetesRisk = risks.diabetes_risk || 0;
+      const heartRisk = risks.heart_risk || 0;
+
+      if (overallRisk > 0.7) {
+        insights.unshift('Your overall health risk is elevated. Consider consulting with a healthcare provider.');
+      } else if (overallRisk > 0.5) {
+        insights.unshift('Your overall health risk is moderate. Focus on preventive health measures.');
+      } else if (overallRisk > 0.3) {
+        insights.unshift('Your overall health risk is in the moderate range. Maintain regular health checks.');
+      }
+
+      if (diabetesRisk > 0.6) {
+        const diabetesPercent = Math.round(diabetesRisk * 100);
+        insights.push(`Diabetes risk is ${diabetesPercent}%. Consider dietary changes and regular monitoring.`);
+      }
+
+      if (heartRisk > 0.6) {
+        const heartPercent = Math.round(heartRisk * 100);
+        insights.push(`Heart disease risk is ${heartPercent}%. Monitor blood pressure and cholesterol regularly.`);
+      }
+
+      // Add insights based on health metrics if available
+      const glucose = report.user_glucose || report.glucose || 0;
+      if (glucose > 126) {
+        insights.push('Your glucose level is elevated. Consider consulting your doctor for diabetes screening.');
+      }
+
+      const bmi = report.user_bmi || report.bmi || 0;
+      if (bmi > 25) {
+        insights.push('Your BMI indicates you may be overweight. Regular exercise and balanced diet can help.');
+      }
+
+      const systolic = parseInt(report.systolic) || 0;
+      if (systolic > 130) {
+        insights.push('Your blood pressure is elevated. Reduce sodium intake and increase physical activity.');
+      }
+
+      if (report.smoking === 'Yes' || report.user_smoking === 'Yes') {
+        insights.push('Smoking is a significant risk factor. Consider consulting a cessation specialist.');
+      }
+
+      return insights.slice(0, 5); // Limit to top 5 insights
+    }
+
+    function renderSmartInsights(insights) {
+      const container = document.getElementById('smartInsightsList');
+      const placeholder = document.getElementById('insightsPlaceholder');
+      const content = document.getElementById('insightsContent');
+
+      console.log('[Smart Insights] Rendering insights:', insights, 'Insights count:', insights ? insights.length : 0);
+
+      if (!insights || insights.length === 0) {
+        container.style.display = 'none';
+        placeholder.style.display = 'block';
+        return;
+      }
+
+      content.innerHTML = insights
+        .map(insight => `<div class="insight-item">${insight}</div>`)
+        .join('');
+      
+      placeholder.style.display = 'none';
+      container.style.display = 'block';
+    }
+
+    function initActionState() {
+      const today = new Date().toISOString().slice(0, 10);
+      const key = `dashboardActions:${today}`;
+      let state = {};
+      try {
+        state = JSON.parse(localStorage.getItem(key) || '{}');
+      } catch (error) {
+        state = {};
+      }
+
+      document.querySelectorAll('[data-action]').forEach(input => {
+        const id = input.dataset.action;
+        input.checked = Boolean(state[id]);
+        input.addEventListener('change', () => {
+          state[id] = input.checked;
+          localStorage.setItem(key, JSON.stringify(state));
+        });
+      });
+    }
+
+    function formatMedicationTime(value) {
+      if (!value) return '--';
+      const parts = String(value).split(':');
+      if (parts.length < 2) return value;
+      let hour = Number(parts[0]);
+      const minute = parts[1].padStart(2, '0');
+      if (!Number.isFinite(hour)) return value;
+      const suffix = hour >= 12 ? 'PM' : 'AM';
+      hour = hour % 12 || 12;
+      return `${hour}:${minute} ${suffix}`;
+    }
+
+    function renderMedicationSummary(summary) {
+      const container = document.getElementById('medicationSummary');
+      if (!container) return;
+
+      if (!summary || !summary.next_medication) {
+        container.innerHTML = '<div class="empty-copy">No medications scheduled</div>';
+        return;
+      }
+
+      const med = summary.next_medication;
+      container.innerHTML = `
+        <div class="med-row">
+          <span>Next Dose</span>
+          <strong style="color:#fff;">${med.medication_name || med.name || 'Medication'} - ${formatMedicationTime(med.scheduled_time)}</strong>
+        </div>
+        <div class="med-row">
+          <span>Remaining Today</span>
+          <strong style="color:#fff;">${summary.remaining_doses ?? 0}</strong>
+        </div>
+      `;
+    }
+
+    async function loadMedicationSummary() {
+      const userId = getDashboardUserId();
+      if (!userId) {
+        renderMedicationSummary(null);
+        return;
+      }
+
+      try {
+        const response = await fetch(`http://127.0.0.1:5000/api/medications/today?user_id=${encodeURIComponent(userId)}`);
+        if (!response.ok) throw new Error(`Medication summary ${response.status}`);
+        const data = await response.json();
+        renderMedicationSummary(data);
+      } catch (error) {
+        console.error('Medication summary failed:', error);
+        renderMedicationSummary(null);
+      }
+    }
+
+    async function pollMedicationNotifications() {
+      const userId = getDashboardUserId();
+      if (!userId) return;
+
+      try {
+        const response = await fetch(`http://127.0.0.1:5000/api/medications/today?user_id=${encodeURIComponent(userId)}`);
+        if (!response.ok) return;
+
+        const data = await response.json();
+        const now = new Date();
+        const current = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+        (data.medications || []).forEach(med => {
+          if (med.status !== 'pending') return;
+          const medTime = String(med.scheduled_time || med.time || '').slice(0, 5);
+          const alertKey = `medAlert:${data.date}:${med.id}:${medTime}`;
+
+          if (medTime === current && !sessionStorage.getItem(alertKey)) {
+            sessionStorage.setItem(alertKey, 'shown');
+            alert(`Take your medication: ${med.medication_name || med.name || 'Medication'}`);
+          }
+        });
+      } catch (error) {
+        console.error('Medication notification polling failed:', error);
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', function() {
   let currentUser = null;
   try {
@@ -1576,6 +2126,13 @@
   const now = new Date();
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
   document.getElementById('startTime').value = now.toISOString().slice(0, 16);
+  initActionState();
+  loadControlCenter();
+  loadMedicationSummary();
+  pollMedicationNotifications();
+  checkHomeHighRisk();
+  setInterval(pollMedicationNotifications, 60000);
+  setInterval(checkHomeHighRisk, 30000);
 
 });
     particlesJS("particles-js", {
@@ -2098,8 +2655,195 @@
     function scheduleTest() { window.location.href = 'http://127.0.0.1:5000/schedule-test'; }
     function viewAllAppointments() { window.location.href = 'http://127.0.0.1:5000/book-appointment'; }
     function scheduleAppointment() { window.location.href = 'http://127.0.0.1:5000/book-appointment'; }
-    function emergencyContact() { alert('Emergency services contacted! Help is on the way.'); }
+    function emergencyContact() { window.location.href = 'http://127.0.0.1:5000/emergency'; }
     function aiDiagnosis() { window.location.href = 'http://127.0.0.1:5000/ai-disease-predictor'; }
+
+    function checkHomeHighRisk() {
+      try {
+        const reports = JSON.parse(localStorage.getItem('healthReports') || '[]');
+        if (reports.length === 0) {
+          document.getElementById('homeHighRiskAlert').style.display = 'none';
+          return;
+        }
+
+        const latestReport = reports[reports.length - 1];
+        const riskScore = latestReport.risk_score || 0;
+        const systolic = parseInt(latestReport.systolic) || 0;
+
+        const isHighRisk = riskScore > 70 || systolic > 140;
+        const alert = document.getElementById('homeHighRiskAlert');
+        
+        if (isHighRisk) {
+          alert.style.display = 'block';
+          console.log('[Home Alert] High risk detected - Risk: ' + riskScore + ', Systolic BP: ' + systolic);
+        } else {
+          alert.style.display = 'none';
+        }
+      } catch (e) {
+        console.error('[Home Alert] Error checking high risk:', e);
+      }
+    }
+
+    // ===== LIVE HEALTH MONITOR (SIMULATED) =====
+    let monitorInterval = null;
+    let monitorData = {
+      heartRate: 72,
+      oxygen: 98,
+      steps: 0,
+      isMonitoring: false
+    };
+
+    function startLiveMonitor() {
+      if (monitorData.isMonitoring) return;
+      
+      monitorData.isMonitoring = true;
+      console.log('[Live Monitor] Started simulated monitoring');
+      
+      // Update button states
+      document.getElementById('startMonitorBtn').style.display = 'none';
+      document.getElementById('stopMonitorBtn').style.display = 'block';
+      
+      // Update status
+      updateMonitorStatus();
+      
+      // Clear any existing interval
+      if (monitorInterval) clearInterval(monitorInterval);
+      
+      // Start simulation - update every 5 seconds
+      monitorInterval = setInterval(() => {
+        simulateHealthData();
+        updateMonitorDisplay();
+        checkMonitorAlerts();
+      }, 5000);
+      
+      // Initial update
+      updateMonitorDisplay();
+    }
+
+    function stopLiveMonitor() {
+      monitorData.isMonitoring = false;
+      console.log('[Live Monitor] Stopped monitoring');
+      
+      if (monitorInterval) {
+        clearInterval(monitorInterval);
+        monitorInterval = null;
+      }
+      
+      // Update button states
+      document.getElementById('startMonitorBtn').style.display = 'block';
+      document.getElementById('stopMonitorBtn').style.display = 'none';
+      
+      updateMonitorStatus();
+    }
+
+    function resetMonitorData() {
+      monitorData = {
+        heartRate: 72,
+        oxygen: 98,
+        steps: 0,
+        isMonitoring: false
+      };
+      
+      stopLiveMonitor();
+      updateMonitorDisplay();
+      
+      // Hide alerts
+      document.getElementById('heartRateAlert').style.display = 'none';
+      document.getElementById('oxygenAlert').style.display = 'none';
+      
+      console.log('[Live Monitor] Data reset');
+    }
+
+    function simulateHealthData() {
+      // Simulate heart rate variation (70-100 bpm, slight drift)
+      const hrChange = (Math.random() - 0.5) * 8;
+      monitorData.heartRate = Math.max(70, Math.min(100, monitorData.heartRate + hrChange));
+      monitorData.heartRate = Math.round(monitorData.heartRate);
+      
+      // Simulate oxygen level (95-100%, stable with minor fluctuation)
+      const o2Change = (Math.random() - 0.5) * 2;
+      monitorData.oxygen = Math.max(94, Math.min(100, monitorData.oxygen + o2Change));
+      monitorData.oxygen = Math.round(monitorData.oxygen * 10) / 10;
+      
+      // Simulate steps (gradual increase throughout monitoring)
+      const stepIncrease = Math.floor(Math.random() * 8) + 2; // 2-10 steps per update
+      monitorData.steps += stepIncrease;
+      
+      console.log('[Live Monitor] Simulated - HR: ' + monitorData.heartRate + 'bpm, O2: ' + monitorData.oxygen + '%, Steps: ' + monitorData.steps);
+    }
+
+    function updateMonitorDisplay() {
+      // Update heart rate display
+      const hrElement = document.getElementById('heartRateValue');
+      if (hrElement) {
+        hrElement.textContent = monitorData.isMonitoring ? monitorData.heartRate : '--';
+        if (monitorData.heartRate > 100 && monitorData.isMonitoring) {
+          hrElement.style.color = '#ff6b6b';
+        } else {
+          hrElement.style.color = '#ff6b6b';
+        }
+      }
+      
+      // Update oxygen display
+      const o2Element = document.getElementById('oxygenValue');
+      if (o2Element) {
+        o2Element.textContent = monitorData.isMonitoring ? monitorData.oxygen : '--';
+        if (monitorData.oxygen < 94 && monitorData.isMonitoring) {
+          o2Element.style.color = '#ff6b6b';
+        } else {
+          o2Element.style.color = '#4ecdc4';
+        }
+      }
+      
+      // Update steps display
+      const stepsElement = document.getElementById('stepsValue');
+      if (stepsElement) {
+        stepsElement.textContent = monitorData.isMonitoring ? monitorData.steps.toLocaleString() : '--';
+      }
+      
+      // Update last update time
+      const timeElement = document.getElementById('lastUpdate');
+      if (timeElement) {
+        const now = new Date();
+        timeElement.textContent = now.toLocaleTimeString();
+      }
+    }
+
+    function updateMonitorStatus() {
+      const statusEl = document.getElementById('monitorStatus');
+      if (statusEl) {
+        if (monitorData.isMonitoring) {
+          statusEl.innerHTML = '▶️ Monitoring: <strong style="color: #4ecdc4;">ACTIVE</strong> | Last update: <span id="lastUpdate">' + new Date().toLocaleTimeString() + '</span>';
+          statusEl.style.background = 'rgba(78, 205, 196, 0.2)';
+          statusEl.style.borderLeft = '4px solid #4ecdc4';
+        } else {
+          statusEl.innerHTML = '⏹️ Monitoring: <strong style="color: #4ecdc4;">Stopped</strong> | Last update: <span id="lastUpdate">' + new Date().toLocaleTimeString() + '</span>';
+          statusEl.style.background = 'rgba(100, 100, 100, 0.1)';
+          statusEl.style.borderLeft = '4px solid #666';
+        }
+      }
+    }
+
+    function checkMonitorAlerts() {
+      const hrAlert = document.getElementById('heartRateAlert');
+      const o2Alert = document.getElementById('oxygenAlert');
+      
+      // Heart rate alert
+      if (monitorData.heartRate > 100) {
+        if (hrAlert) hrAlert.style.display = 'block';
+        console.log('[Live Monitor] ⚠️ High heart rate detected: ' + monitorData.heartRate + 'bpm');
+      } else {
+        if (hrAlert) hrAlert.style.display = 'none';
+      }
+      
+      // Oxygen alert
+      if (monitorData.oxygen < 94) {
+        if (o2Alert) o2Alert.style.display = 'block';
+        console.log('[Live Monitor] ⚠️ Low oxygen level detected: ' + monitorData.oxygen + '%');
+      } else {
+        if (o2Alert) o2Alert.style.display = 'none';
+      }
+    }
 
     function brainCancerDetection() {
       alert('Brain Cancer Detection - Coming Soon!\nThis will use CNN-based image analysis.');

@@ -314,7 +314,7 @@
                     <h1 style="margin: 0; color: #333; font-size: 28px;">
                         <i class="fas fa-bell"></i> Health Reminders & Notifications
                     </h1>
-                    <p style="margin: 5px 0 0 0; color: #666; font-size: 14px;">Manage medications and stay on top of your health goals</p>
+                    <p style="margin: 5px 0 0 0; color: #666; font-size: 14px;">Today’s medication reminders and pending doses</p>
                 </div>
                 <button class="btn btn-primary" onclick="location.href='http://127.0.0.1:5000/health-plan-medication'" title="Back to Health Plan">
                     <i class="fas fa-arrow-left"></i> Back
@@ -335,40 +335,6 @@
 
         <!-- Main Grid -->
         <div class="grid-2">
-            <!-- Add Medication Section -->
-            <div class="card">
-                <div class="card-header">
-                    <div class="card-icon" style="background: linear-gradient(45deg, #ec4899, #f43f5e);">
-                        <i class="fas fa-pills"></i>
-                    </div>
-                    <div class="card-title">Add Medication</div>
-                </div>
-
-                <div class="form-group">
-                    <label for="medName">Medication Name</label>
-                    <input type="text" id="medName" placeholder="e.g., Aspirin, Metformin">
-                </div>
-
-                <div class="form-group">
-                    <label for="medDosage">Dosage</label>
-                    <input type="text" id="medDosage" placeholder="e.g., 500mg, 1 tablet">
-                </div>
-
-                <div class="form-group">
-                    <label for="medTime">Scheduled Time</label>
-                    <input type="time" id="medTime" value="09:00">
-                </div>
-
-                <div class="form-group">
-                    <label for="medNotes">Notes (optional)</label>
-                    <textarea id="medNotes" placeholder="e.g., Take with food" style="resize: vertical; min-height: 60px;"></textarea>
-                </div>
-
-                <button class="btn btn-primary" style="width: 100%;" onclick="addMedication()">
-                    <i class="fas fa-plus"></i> Add Medication
-                </button>
-            </div>
-
             <!-- Current Reminders Section -->
             <div class="card">
                 <div class="card-header">
@@ -403,7 +369,7 @@
                 <div class="empty-state-icon">
                     <i class="fas fa-inbox"></i>
                 </div>
-                <p>No medications added yet</p>
+                    <p>No medications scheduled</p>
             </div>
         </div>
     </div>
@@ -419,8 +385,8 @@
             loadMedications();
             loadReminders();
             
-            // Poll for reminders every 60 seconds
-            pollInterval = setInterval(loadReminders, 60000);
+            // Poll for reminders every 10 seconds (more frequent to catch notifications)
+            pollInterval = setInterval(loadReminders, 10000);
             
             // Also check on visibility change (tab becomes active)
             document.addEventListener('visibilitychange', function() {
@@ -478,60 +444,9 @@
             }
         }
 
-        async function addMedication() {
-            const name = document.getElementById('medName').value;
-            const dosage = document.getElementById('medDosage').value;
-            const time = document.getElementById('medTime').value;
-            const notes = document.getElementById('medNotes').value;
-
-            if (!name || !dosage || !time) {
-                alert('Please fill in medication name, dosage, and scheduled time');
-                return;
-            }
-
-            try {
-                const response = await fetch('http://127.0.0.1:5000/api/medications/add', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        user_id: userId,
-                        medication_name: name,
-                        dosage: dosage,
-                        scheduled_time: time,
-                        notes: notes
-                    })
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.error || 'Failed to add medication');
-                }
-
-                const result = await response.json();
-
-                if (result.success) {
-                    document.getElementById('medName').value = '';
-                    document.getElementById('medDosage').value = '';
-                    document.getElementById('medTime').value = '09:00';
-                    document.getElementById('medNotes').value = '';
-                    
-                    alert('✓ Medication added successfully!');
-                    loadMedications();
-                    loadReminders();
-                } else {
-                    alert('Failed to add medication: ' + (result.error || 'Unknown error'));
-                }
-            } catch (error) {
-                console.error('[ERROR] Failed to add medication:', error);
-                alert('Error adding medication: ' + error.message);
-            }
-        }
-
         async function loadMedications() {
             try {
-                const response = await fetch(`http://127.0.0.1:5000/api/medications/list?user_id=${userId}`);
+                const response = await fetch(`http://127.0.0.1:5000/api/medications/today?user_id=${encodeURIComponent(userId)}`);
                 
                 if (!response.ok) throw new Error('Failed to fetch medications');
                 
@@ -544,7 +459,7 @@
                             <div class="empty-state-icon">
                                 <i class="fas fa-inbox"></i>
                             </div>
-                            <p>No medications added yet</p>
+                            <p>No medications scheduled</p>
                         </div>
                     `;
                     return;
@@ -554,17 +469,17 @@
                     <div class="medication-item">
                         <div class="medication-info">
                             <div class="medication-name">
-                                <i class="fas fa-capsules" style="color: #667eea;"></i> ${med.medication_name}
+                                <i class="fas fa-capsules" style="color: #667eea;"></i> ${med.medication_name || med.name}
                             </div>
                             <div class="medication-details">
-                                <strong>Dosage:</strong> ${med.dosage} | <strong>Time:</strong> ${med.scheduled_time}
+                                <strong>Dosage:</strong> ${med.dosage} | <strong>Time:</strong> ${med.scheduled_time || med.time} | <strong>Status:</strong> ${med.status}
                                 ${med.notes ? '<br><strong>Notes:</strong> ' + med.notes : ''}
                             </div>
                         </div>
                         <div>
-                            <button class="btn btn-small btn-success" onclick="markMedicationTaken(${med.id})">
+                            ${med.status === 'pending' ? `<button class="btn btn-small btn-success" onclick="markMedicationTaken(${med.id})">
                                 <i class="fas fa-check"></i> Mark Taken
-                            </button>
+                            </button>` : '<span class="status-indicator taken">Taken</span>'}
                         </div>
                     </div>
                 `).join('');
@@ -574,7 +489,9 @@
         }
 
         async function markMedicationTaken(medicationId) {
+            console.log('[DEBUG] markMedicationTaken called with ID:', medicationId);
             const today = new Date().toISOString().split('T')[0];
+            console.log('[DEBUG] Payload:', { user_id: userId, medication_id: medicationId, taken_date: today });
             
             try {
                 const response = await fetch('http://127.0.0.1:5000/api/medications/mark-taken', {
@@ -589,15 +506,20 @@
                     })
                 });
 
+                console.log('[DEBUG] API Response status:', response.status);
+                
                 if (!response.ok) {
                     const errorData = await response.json();
                     throw new Error(errorData.error || 'Failed to mark medication');
                 }
 
                 const result = await response.json();
+                console.log('[DEBUG] Mark-taken success:', result);
                 
                 if (result.success) {
                     showNotification('Medication Taken', 'Great job! You took your medication on time.');
+                    console.log('[DEBUG] Calling loadMedications and loadReminders to refresh UI...');
+                    loadMedications();
                     loadReminders();
                 } else {
                     alert('Failed to mark medication: ' + (result.error || 'Unknown error'));
@@ -609,16 +531,24 @@
         }
 
         async function loadReminders() {
+            console.log('[DEBUG] loadReminders called');
             try {
-                const response = await fetch(`http://127.0.0.1:5000/api/reminders?user_id=${userId}`);
-                
-                if (!response.ok) throw new Error('Failed to fetch reminders');
+                const response = await fetch(`http://127.0.0.1:5000/api/medications/today?user_id=${encodeURIComponent(userId)}`);
+                if (!response.ok) {
+                    console.error('[ERROR] Failed to fetch reminders, status:', response.status);
+                    return;
+                }
                 
                 const data = await response.json();
+                console.log('[DEBUG] Reminders data:', data);
+                
                 const container = document.getElementById('remindersContainer');
                 const badge = document.getElementById('reminderCount');
+                const pending = (data.medications || []).filter(med => med.status === 'pending');
 
-                if (!data.reminders || data.reminders.length === 0) {
+                console.log('[DEBUG] Pending medications count:', pending.length);
+
+                if (pending.length === 0) {
                     container.innerHTML = `
                         <div class="empty-state">
                             <div class="empty-state-icon">
@@ -631,36 +561,49 @@
                     return;
                 }
 
-                badge.textContent = data.reminders.length;
+                badge.textContent = pending.length;
                 badge.style.display = 'inline-block';
 
-                container.innerHTML = data.reminders.map(reminder => {
-                    const typeClass = reminder.type || 'medication';
-                    const icons = {
-                        'medication': 'fas fa-prescription-bottle',
-                        'activity': 'fas fa-heartbeat',
-                        'glucose_check': 'fas fa-droplet'
-                    };
-                    
-                    return `
-                        <div class="reminder-item ${typeClass}">
-                            <div class="reminder-icon ${typeClass}">
-                                <i class="${icons[typeClass] || 'fas fa-star'}"></i>
-                            </div>
-                            <div class="reminder-content">
-                                <div class="reminder-message">${reminder.message}</div>
-                                <div class="reminder-details">${reminder.details || ''}</div>
-                                ${reminder.medication_id ? `<button class="btn btn-small btn-success" style="margin-top: 5px;" onclick="markMedicationTaken(${reminder.medication_id})"><i class="fas fa-check"></i> Mark Done</button>` : ''}
-                            </div>
+                container.innerHTML = pending.map(med => `
+                    <div class="reminder-item medication">
+                        <div class="reminder-icon medication">
+                            <i class="fas fa-prescription-bottle"></i>
                         </div>
-                    `;
-                }).join('');
+                        <div class="reminder-content">
+                            <div class="reminder-message">Take ${med.medication_name || med.name}</div>
+                            <div class="reminder-details">${med.dosage} - scheduled at ${med.scheduled_time || med.time}</div>
+                            <button class="btn btn-small btn-success" style="margin-top: 5px;" onclick="markMedicationTaken(${med.id})">
+                                <i class="fas fa-check"></i> Mark as Taken
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
 
-                // Show browser notification if reminders exist and permission is granted
-                if (Notification.permission === 'granted' && data.reminders.length > 0) {
-                    const firstReminder = data.reminders[0];
-                    showNotification('Health Reminder', firstReminder.message);
-                }
+                console.log('[DEBUG] loadReminders UI updated, rendering alerts...');
+                const now = new Date();
+                const currentHour = String(now.getHours()).padStart(2, '0');
+                const currentMinute = String(now.getMinutes()).padStart(2, '0');
+                const current = `${currentHour}:${currentMinute}`;
+                const currentSeconds = now.getSeconds();
+                
+                pending.forEach(med => {
+                    const medTime = String(med.scheduled_time || med.time || '').slice(0, 5);
+                    const alertKey = `medAlert:${data.date}:${med.id}:${medTime}`;
+                    console.log(`[DEBUG] Checking alert: medTime=${medTime}, current=${current}:${currentSeconds}`);
+                    
+                    // Check if times match (within the minute window)
+                    // Also check if we're in the first 10 seconds to catch the notification early
+                    const timeMatches = medTime === current && currentSeconds < 10;
+                    
+                    if (timeMatches && !sessionStorage.getItem(alertKey)) {
+                        sessionStorage.setItem(alertKey, 'shown');
+                        console.log('[DEBUG] Showing alert for medication:', med.medication_name);
+                        alert(`Take your medication: ${med.medication_name || med.name}`);
+                        if (Notification.permission === 'granted') {
+                            showNotification('Medication Reminder', `Take ${med.medication_name || med.name}`);
+                        }
+                    }
+                });
             } catch (error) {
                 console.error('[ERROR] Failed to load reminders:', error);
             }

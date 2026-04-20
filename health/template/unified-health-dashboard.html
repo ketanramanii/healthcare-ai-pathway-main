@@ -582,10 +582,20 @@
               <option value="other">Other</option>
             </select>
           </div>
+          <!-- Weight (kg) -->
+          <div class="form-group">
+            <label for="weight">Weight (kg) <span style="color:#ffbc52">*</span></label>
+            <input type="number" id="weight" name="weight" min="20" max="200" step="0.1" required placeholder="e.g. 70">
+          </div>
+          <!-- Height (cm) -->
+          <div class="form-group">
+            <label for="height">Height (cm) <span style="color:#ffbc52">*</span></label>
+            <input type="number" id="height" name="height" min="100" max="250" step="0.1" required placeholder="e.g. 170">
+          </div>
           <!-- BMI -->
           <div class="form-group">
-            <label for="bmi">BMI <span style="color:#ffbc52">*</span></label>
-            <input type="number" id="bmi" name="bmi" min="10" max="60" step="0.1" required placeholder="e.g. 24.5">
+            <label for="bmi">BMI (Auto-calculated) <span style="color:#ffbc52">*</span></label>
+            <input type="number" id="bmi" name="bmi" min="10" max="60" step="0.1" readonly placeholder="Auto-calculated from height and weight">
           </div>
           <!-- Blood Pressure (optional) -->
           <div class="form-group">
@@ -726,6 +736,29 @@
       currentMode = e.target.value;
       localStorage.setItem('prediction_mode', currentMode);
     });
+
+    // BMI Auto-calculation function
+    function calculateBMI() {
+      const weightInput = document.getElementById('weight');
+      const heightInput = document.getElementById('height');
+      const bmiInput = document.getElementById('bmi');
+      
+      const weight = parseFloat(weightInput.value);
+      const height = parseFloat(heightInput.value);
+      
+      if (weight && height && weight > 0 && height > 0) {
+        // BMI = weight (kg) / (height in meters)^2
+        const heightInMeters = height / 100;
+        const bmi = weight / (heightInMeters * heightInMeters);
+        bmiInput.value = bmi.toFixed(1);
+      } else {
+        bmiInput.value = '';
+      }
+    }
+    
+    // Add event listeners for weight and height inputs
+    document.getElementById('weight').addEventListener('input', calculateBMI);
+    document.getElementById('height').addEventListener('input', calculateBMI);
 
     // Helper: Format risk value for display
     function formatRiskValue(value) {
@@ -874,12 +907,22 @@
       if (!storedUserId) {
         localStorage.setItem('user_id', userId);
       }
-      return {
+
+      let extractedMetrics = {};
+      try {
+        extractedMetrics = JSON.parse(localStorage.getItem('healthMetrics') || '{}');
+      } catch (error) {
+        extractedMetrics = {};
+      }
+
+      const formUserData = {
         user_id: userId,
         name: formData.get('name') || 'Anonymous',
         age: Number(formData.get('age')),
         sex: genderToNum(formData.get('gender')),
         gender: formData.get('gender'),
+        weight: formData.get('weight') ? Number(formData.get('weight')) : undefined,
+        height: formData.get('height') ? Number(formData.get('height')) : undefined,
         bmi: Number(formData.get('bmi')),
         bp: formData.get('bp') || undefined,
         glucose: formData.get('glucose') ? Number(formData.get('glucose')) : undefined,
@@ -892,6 +935,26 @@
           hypertension: formData.get('family-hypertension') || undefined,
           notes: formData.get('family-notes') || undefined
         }
+      };
+
+      return {
+        ...extractedMetrics,
+        ...formUserData,
+        name: formUserData.name || extractedMetrics.name || 'Anonymous',
+        age: formUserData.age || extractedMetrics.age,
+        sex: formUserData.sex ?? extractedMetrics.sex,
+        gender: formUserData.gender || extractedMetrics.gender || extractedMetrics.sex,
+        bmi: formUserData.bmi || extractedMetrics.bmi,
+        bp: formUserData.bp || extractedMetrics.blood_pressure || extractedMetrics.bp,
+        blood_pressure: formUserData.bp || extractedMetrics.blood_pressure || extractedMetrics.bp,
+        glucose: formUserData.glucose ?? extractedMetrics.glucose,
+        cholesterol: extractedMetrics.cholesterol ?? extractedMetrics.total_cholesterol ?? formUserData.cholesterol,
+        hba1c: extractedMetrics.hba1c,
+        hdl: extractedMetrics.hdl,
+        ldl: extractedMetrics.ldl,
+        triglycerides: extractedMetrics.triglycerides,
+        creatinine: extractedMetrics.creatinine,
+        urea: extractedMetrics.urea
       };
     }
 
@@ -1216,11 +1279,13 @@
       const mapping = {
         'name': 'name',                 // Patient name (might not have form field)
         'age': 'age',                   // Age
+        'sex': 'gender',                // Sex
         'gender': 'gender',             // Gender
         'glucose': 'glucose',           // Glucose level
         'bmi': 'bmi',                   // BMI
         'blood_pressure': 'bp',         // Blood pressure
         'hba1c': 'hba1c',              // HbA1c
+        'cholesterol': 'total-cholesterol',  // Total cholesterol
         'total_cholesterol': 'total-cholesterol',  // Total cholesterol
         'ldl': 'ldl',                  // LDL cholesterol
         'hdl': 'hdl',                  // HDL cholesterol

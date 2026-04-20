@@ -12,11 +12,11 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
-            color: #333;
+            color: #ece5e5;
         }
         
         .topnav {
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(234, 234, 234, 0.1);
             backdrop-filter: blur(10px);
             padding: 0;
             display: flex;
@@ -120,8 +120,9 @@
         
         .card-title {
             font-size: 1.4rem;
-            color: #333;
+            color: #ff8e53;
             font-weight: 700;
+            text-shadow: 0 3px 12px rgba(255, 255, 255, 0.9);
         }
         
         .task-list {
@@ -166,7 +167,7 @@
         
         .task-text {
             flex: 1;
-            color: #555;
+            color: #000000;
             font-weight: 500;
         }
         
@@ -188,7 +189,7 @@
         
         .diet-category {
             font-weight: 700;
-            color: #333;
+            color: #000000;
             margin-bottom: 10px;
             padding: 8px 12px;
             background: #f0f0f0;
@@ -207,7 +208,7 @@
         }
         
         .meal-name {
-            color: #555;
+            color: #000000;
             font-weight: 500;
         }
         
@@ -270,12 +271,12 @@
         
         .med-name {
             font-weight: 700;
-            color: #333;
+            color: #000000;
         }
         
         .med-dosage {
             font-size: 0.9rem;
-            color: #666;
+            color: #000000;
             background: #e8f4f8;
             padding: 4px 12px;
             border-radius: 12px;
@@ -316,7 +317,7 @@
         .time-label {
             font-size: 0.85rem;
             font-weight: 600;
-            color: #555;
+            color: #000000;
         }
         
         .add-medication-form {
@@ -333,7 +334,7 @@
         .form-group label {
             display: block;
             font-weight: 600;
-            color: #333;
+            color: #000000;
             margin-bottom: 6px;
             font-size: 0.9rem;
         }
@@ -346,6 +347,7 @@
             border-radius: 6px;
             font-size: 0.9rem;
             font-family: inherit;
+            color: #000000;
         }
         
         .form-group input:focus,
@@ -378,11 +380,13 @@
         .alert-title {
             font-weight: 700;
             margin-bottom: 4px;
+            color: inherit;
         }
         
         .alert-text {
             font-size: 0.9rem;
             line-height: 1.4;
+            color: inherit;
         }
         
         .alert-warning {
@@ -440,7 +444,7 @@
         
         .goal-name {
             font-weight: 700;
-            color: #333;
+            color: #000000;
         }
         
         .goal-current {
@@ -469,7 +473,7 @@
         
         .btn-secondary {
             background: #f0f0f0;
-            color: #333;
+            color: #000000;
             border: 1px solid #ddd;
         }
         
@@ -510,7 +514,7 @@
         
         .metric-label {
             font-size: 0.85rem;
-            color: #666;
+            color: #000000;
             margin-top: 5px;
         }
         
@@ -617,22 +621,22 @@
             
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px;">
                 <div>
-                    <label for="steps-input" style="display: block; font-weight: 600; margin-bottom: 5px; color: #333;">Steps</label>
+                    <label for="steps-input" style="display: block; font-weight: 600; margin-bottom: 5px; color: #000000;">Steps</label>
                     <input type="number" id="steps-input" placeholder="e.g., 8000" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px;">
                 </div>
                 
                 <div>
-                    <label for="water-input" style="display: block; font-weight: 600; margin-bottom: 5px; color: #333;">Water Glasses</label>
+                    <label for="water-input" style="display: block; font-weight: 600; margin-bottom: 5px; color: #000000;">Water Glasses</label>
                     <input type="number" id="water-input" placeholder="e.g., 8" step="0.5" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px;">
                 </div>
                 
                 <div>
-                    <label for="sleep-input" style="display: block; font-weight: 600; margin-bottom: 5px; color: #333;">Sleep Hours</label>
+                    <label for="sleep-input" style="display: block; font-weight: 600; margin-bottom: 5px; color: #000000;">Sleep Hours</label>
                     <input type="number" id="sleep-input" placeholder="e.g., 7.5" step="0.5" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px;">
                 </div>
                 
                 <div>
-                    <label for="exercise-input" style="display: block; font-weight: 600; margin-bottom: 5px; color: #333;">Exercise (min)</label>
+                    <label for="exercise-input" style="display: block; font-weight: 600; margin-bottom: 5px; color: #000000;">Exercise (min)</label>
                     <input type="number" id="exercise-input" placeholder="e.g., 30" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px;">
                 </div>
             </div>
@@ -760,13 +764,13 @@
 
             <div id="medicationsContainer">
                 <div style="text-align: center; color: #999; padding: 20px;">
-                    No medications added yet
+                    No medications scheduled
                 </div>
             </div>
 
             <!-- Add Medication Form -->
             <div class="add-medication-form">
-                <h4 style="color: #333; margin-bottom: 15px;">➕ Add New Medication</h4>
+                <h4 style="color: #333; margin-bottom: 15px;"><i class="fas fa-plus-circle"></i> Add New Medication</h4>
                 <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px;">
                     <div class="form-group">
                         <label>Medication Name *</label>
@@ -777,14 +781,8 @@
                         <input type="text" id="medDosage" placeholder="e.g., 100mg">
                     </div>
                     <div class="form-group">
-                        <label>Frequency *</label>
-                        <select id="medFrequency">
-                            <option value="">Select frequency</option>
-                            <option value="once">Once daily</option>
-                            <option value="twice">Twice daily</option>
-                            <option value="thrice">Three times daily</option>
-                            <option value="as-needed">As needed</option>
-                        </select>
+                        <label>Time *</label>
+                        <input type="time" id="medTime" value="09:00">
                     </div>
                     <div class="form-group" style="padding-top: 30px;">
                         <button class="btn btn-primary" onclick="addMedication()">
@@ -897,23 +895,23 @@
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
                 <div style="background: #f8f9fa; padding: 12px; border-radius: 8px; border-left: 4px solid #4ecdc4;">
-                    <strong style="color: #333;">💧 Hydration Tip</strong>
-                    <p style="color: #666; font-size: 0.9rem; margin-top: 5px;">Drink water regularly throughout the day. Dehydration can increase blood glucose levels and affect blood pressure.</p>
+                    <strong style="color: #000000;">💧 Hydration Tip</strong>
+                    <p style="color: #000000; font-size: 0.9rem; margin-top: 5px;">Drink water regularly throughout the day. Dehydration can increase blood glucose levels and affect blood pressure.</p>
                 </div>
 
                 <div style="background: #f8f9fa; padding: 12px; border-radius: 8px; border-left: 4px solid #667eea;">
-                    <strong style="color: #333;">🚶 Exercise Tip</strong>
-                    <p style="color: #666; font-size: 0.9rem; margin-top: 5px;">30 minutes of moderate exercise most days helps manage weight, blood pressure, and glucose levels.</p>
+                    <strong style="color: #000000;">🚶 Exercise Tip</strong>
+                    <p style="color: #000000; font-size: 0.9rem; margin-top: 5px;">30 minutes of moderate exercise most days helps manage weight, blood pressure, and glucose levels.</p>
                 </div>
 
                 <div style="background: #f8f9fa; padding: 12px; border-radius: 8px; border-left: 4px solid #ff6b6b;">
-                    <strong style="color: #333;">😴 Sleep Tip</strong>
-                    <p style="color: #666; font-size: 0.9rem; margin-top: 5px;">Aim for 7-9 hours of quality sleep. Poor sleep increases stress hormones and affects metabolism.</p>
+                    <strong style="color: #000000;">😴 Sleep Tip</strong>
+                    <p style="color: #000000; font-size: 0.9rem; margin-top: 5px;">Aim for 7-9 hours of quality sleep. Poor sleep increases stress hormones and affects metabolism.</p>
                 </div>
 
                 <div style="background: #f8f9fa; padding: 12px; border-radius: 8px; border-left: 4px solid #45b7d1;">
-                    <strong style="color: #333;">🧘 Stress Management</strong>
-                    <p style="color: #666; font-size: 0.9rem; margin-top: 5px;">Practice meditation or deep breathing for 10 minutes daily to reduce stress and support heart health.</p>
+                    <strong style="color: #000000;">🧘 Stress Management</strong>
+                    <p style="color: #000000; font-size: 0.9rem; margin-top: 5px;">Practice meditation or deep breathing for 10 minutes daily to reduce stress and support heart health.</p>
                 </div>
             </div>
         </div>
@@ -1461,102 +1459,174 @@
             });
         }
 
-        // Load medications from localStorage
-        function loadMedications() {
-            const medications = JSON.parse(localStorage.getItem('medications')) || [];
-            const container = document.getElementById('medicationsContainer');
-
-            if (medications.length === 0) {
-                container.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">No medications added yet. Add your first medication above.</div>';
-                return;
-            }
-
-            container.innerHTML = medications.map(med => `
-                <div class="medication-tracker">
-                    <div class="med-header">
-                        <span class="med-name">${med.name}</span>
-                        <span class="med-dosage">${med.dosage}</span>
-                        <button class="btn btn-secondary btn-small" onclick="deleteMedication(${med.id});">Delete</button>
-                    </div>
-                    <div class="med-times">
-                        ${med.times.map((time, idx) => `
-                            <label class="med-time">
-                                <input type="checkbox" onchange="updateMedicationCheck(${med.id}, '${time}')">
-                                <span class="time-label">${time}</span>
-                            </label>
-                        `).join('')}
-                    </div>
-                </div>
-            `).join('');
+        function todayIsoDate() {
+            return new Date().toISOString().split('T')[0];
         }
 
-        function addMedication() {
+        function medicationUserId() {
+            return localStorage.getItem('user_id') || 'default_user';
+        }
+
+        function formatMedicationTime(value) {
+            if (!value) return '--';
+            const parts = String(value).split(':');
+            if (parts.length < 2) return value;
+            let hour = Number(parts[0]);
+            const minute = parts[1].padStart(2, '0');
+            if (!Number.isFinite(hour)) return value;
+            const suffix = hour >= 12 ? 'PM' : 'AM';
+            hour = hour % 12 || 12;
+            return `${hour}:${minute} ${suffix}`;
+        }
+
+        async function loadMedications() {
+            console.log('[DEBUG] loadMedications called');
+            const container = document.getElementById('medicationsContainer');
+
+            try {
+                const userId = medicationUserId();
+                const url = `http://127.0.0.1:5000/api/medications/today?user_id=${encodeURIComponent(userId)}`;
+                console.log('[DEBUG] Fetching from:', url);
+                
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Failed to fetch medications');
+                
+                const data = await response.json();
+                const medications = data.medications || [];
+                console.log('[DEBUG] Received medications:', medications);
+
+                if (medications.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">No medications scheduled</div>';
+                    return;
+                }
+
+                container.innerHTML = medications.map(med => `
+                    <div class="medication-tracker">
+                        <div class="med-header">
+                            <span class="med-name">${med.medication_name || med.name}</span>
+                            <span class="med-dosage">${med.dosage} - ${formatMedicationTime(med.scheduled_time || med.time)}</span>
+                        </div>
+                        <div class="med-times">
+                            <span class="med-time" style="${med.status === 'taken' ? 'background:#e8f5e9;color:#27ae60;' : ''}">
+                                ${med.status === 'taken' ? 'Taken' : 'Pending'}
+                            </span>
+                            ${med.status === 'pending' ? `<button class="btn btn-primary btn-small" onclick="markMedicationTaken(${med.id})">Mark as Taken</button>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+                console.log('[DEBUG] loadMedications completed');
+            } catch (error) {
+                console.error('[ERROR] Failed to load medications:', error);
+                container.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Unable to load medications</div>';
+            }
+        }
+
+        async function addMedication() {
             const name = document.getElementById('medName').value.trim();
             const dosage = document.getElementById('medDosage').value.trim();
-            const frequency = document.getElementById('medFrequency').value;
+            const time = document.getElementById('medTime').value;
 
-            if (!name || !dosage || !frequency) {
+            if (!name || !dosage || !time) {
                 alert('Please fill in all fields');
                 return;
             }
 
-            const medications = JSON.parse(localStorage.getItem('medications')) || [];
-            
-            const med = {
-                id: Date.now(),
-                name: name,
-                dosage: dosage,
-                frequency: frequency,
-                times: getMedicationTimes(frequency),
-                checklist: {}
-            };
-
-            med.times.forEach(time => {
-                med.checklist[time] = false;
-            });
-
-            medications.push(med);
-            localStorage.setItem('medications', JSON.stringify(medications));
-
-            document.getElementById('medName').value = '';
-            document.getElementById('medDosage').value = '';
-            document.getElementById('medFrequency').value = '';
-
-            loadMedications();
-        }
-
-        function getMedicationTimes(frequency) {
-            const times = [];
-            switch(frequency) {
-                case 'once':
-                    times.push('8:00 AM');
-                    break;
-                case 'twice':
-                    times.push('8:00 AM', '8:00 PM');
-                    break;
-                case 'thrice':
-                    times.push('8:00 AM', '1:00 PM', '8:00 PM');
-                    break;
-                case 'as-needed':
-                    times.push('As needed');
-                    break;
+            try {
+                const response = await fetch('http://127.0.0.1:5000/api/medications', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: medicationUserId(),
+                        name,
+                        dosage,
+                        time
+                    })
+                });
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Failed to add medication');
+                }
+                document.getElementById('medName').value = '';
+                document.getElementById('medDosage').value = '';
+                document.getElementById('medTime').value = '09:00';
+                loadMedications();
+            } catch (error) {
+                console.error('[ERROR] Failed to add medication:', error);
+                alert('Error adding medication: ' + error.message);
             }
-            return times;
         }
 
-        function deleteMedication(id) {
-            const medications = JSON.parse(localStorage.getItem('medications')) || [];
-            const filtered = medications.filter(m => m.id !== id);
-            localStorage.setItem('medications', JSON.stringify(filtered));
-            loadMedications();
+        async function markMedicationTaken(id) {
+            console.log('[DEBUG] markMedicationTaken called with ID:', id);
+            try {
+                const userId = medicationUserId();
+                const date = todayIsoDate();
+                console.log('[DEBUG] Payload:', { user_id: userId, medication_id: id, taken_date: date });
+                
+                const response = await fetch('http://127.0.0.1:5000/api/medications/mark-taken', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        medication_id: id,
+                        taken_date: date
+                    })
+                });
+                
+                console.log('[DEBUG] API Response status:', response.status);
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Failed to mark medication');
+                }
+                
+                const result = await response.json();
+                console.log('[DEBUG] Mark-taken success:', result);
+                
+                console.log('[DEBUG] Calling loadMedications to refresh UI...');
+                loadMedications();
+            } catch (error) {
+                console.error('[ERROR] Failed to mark medication:', error);
+                alert('Error marking medication: ' + error.message);
+            }
         }
 
-        function updateMedicationCheck(id, time) {
-            const medications = JSON.parse(localStorage.getItem('medications')) || [];
-            const med = medications.find(m => m.id === id);
-            if (med) {
-                med.checklist[time] = !med.checklist[time];
-                localStorage.setItem('medications', JSON.stringify(medications));
+        async function pollMedicationNotifications() {
+            console.log('[DEBUG] pollMedicationNotifications called');
+            try {
+                const response = await fetch(`http://127.0.0.1:5000/api/medications/today?user_id=${encodeURIComponent(medicationUserId())}`);
+                if (!response.ok) {
+                    console.warn('[WARN] Poll failed, status:', response.status);
+                    return;
+                }
+                
+                const data = await response.json();
+                const now = new Date();
+                const currentHour = String(now.getHours()).padStart(2, '0');
+                const currentMinute = String(now.getMinutes()).padStart(2, '0');
+                const current = `${currentHour}:${currentMinute}`;
+                const currentSeconds = now.getSeconds();
+                console.log('[DEBUG] Poll check - Current time:', `${current}:${currentSeconds}`);
+                
+                (data.medications || []).forEach(med => {
+                    const medTime = String(med.scheduled_time || med.time || '').slice(0, 5);
+                    const alertKey = `medAlert:${todayIsoDate()}:${med.id}:${medTime}`;
+                    
+                    if (med.status === 'pending') {
+                        console.log(`[DEBUG] Pending med: ${med.medication_name}, time: ${medTime}, current: ${current}`);
+                    }
+                    
+                    // Check if times match and we're in first 10 seconds of the minute (to catch notification)
+                    const timeMatches = medTime === current && currentSeconds < 10;
+                    
+                    if (med.status === 'pending' && timeMatches && !sessionStorage.getItem(alertKey)) {
+                        console.log('[DEBUG] Showing notification for:', med.medication_name);
+                        sessionStorage.setItem(alertKey, 'shown');
+                        alert(`Take your medication: ${med.medication_name || med.name}`);
+                    }
+                });
+            } catch (error) {
+                console.error('[ERROR] Medication polling failed:', error);
             }
         }
 
@@ -1564,6 +1634,9 @@
         window.addEventListener('DOMContentLoaded', () => {
             console.log('[Health Plan] Initializing dashboard...');
             loadHealthData();
+            loadMedications();
+            pollMedicationNotifications();
+            setInterval(pollMedicationNotifications, 10000);
         });
     </script>
 </body>

@@ -1,96 +1,96 @@
 {
-  "best_model_name": "XGBoost",
+  "best_model_name": "RandomForest",
   "metrics": {
     "RandomForest": {
       "model": "RandomForest",
-      "accuracy": 0.3684210526315789,
-      "roc_auc": 0.4111111111111111,
-      "precision": 0.4166666666666667,
+      "accuracy": 0.47368421052631576,
+      "roc_auc": 0.48888888888888893,
+      "precision": 0.5,
       "recall": 0.5,
-      "f1": 0.45454545454545453,
+      "f1": 0.5,
       "confusion_matrix": [
         [
-          2,
-          7
+          4,
+          5
         ],
         [
           5,
           5
         ]
       ],
-      "classification_report": "              precision    recall  f1-score   support\n\n           0       0.29      0.22      0.25         9\n           1       0.42      0.50      0.45        10\n\n    accuracy                           0.37        19\n   macro avg       0.35      0.36      0.35        19\nweighted avg       0.35      0.37      0.36        19\n"
+      "classification_report": "              precision    recall  f1-score   support\n\n           0       0.44      0.44      0.44         9\n           1       0.50      0.50      0.50        10\n\n    accuracy                           0.47        19\n   macro avg       0.47      0.47      0.47        19\nweighted avg       0.47      0.47      0.47        19\n"
     },
     "XGBoost": {
       "model": "XGBoost",
       "accuracy": 0.5263157894736842,
-      "roc_auc": 0.43333333333333335,
-      "precision": 0.5384615384615384,
-      "recall": 0.7,
-      "f1": 0.6086956521739131,
+      "roc_auc": 0.4444444444444444,
+      "precision": 0.5333333333333333,
+      "recall": 0.8,
+      "f1": 0.64,
       "confusion_matrix": [
         [
-          3,
-          6
+          2,
+          7
         ],
         [
-          3,
-          7
+          2,
+          8
         ]
       ],
-      "classification_report": "              precision    recall  f1-score   support\n\n           0       0.50      0.33      0.40         9\n           1       0.54      0.70      0.61        10\n\n    accuracy                           0.53        19\n   macro avg       0.52      0.52      0.50        19\nweighted avg       0.52      0.53      0.51        19\n"
+      "classification_report": "              precision    recall  f1-score   support\n\n           0       0.50      0.22      0.31         9\n           1       0.53      0.80      0.64        10\n\n    accuracy                           0.53        19\n   macro avg       0.52      0.51      0.47        19\nweighted avg       0.52      0.53      0.48        19\n"
     },
     "VotingClassifier": {
       "model": "VotingClassifier",
       "accuracy": 0.47368421052631576,
-      "roc_auc": 0.43333333333333335,
+      "roc_auc": 0.4777777777777778,
       "precision": 0.5,
-      "recall": 0.6,
-      "f1": 0.5454545454545454,
-      "confusion_matrix": [
-        [
-          3,
-          6
-        ],
-        [
-          4,
-          6
-        ]
-      ],
-      "classification_report": "              precision    recall  f1-score   support\n\n           0       0.43      0.33      0.38         9\n           1       0.50      0.60      0.55        10\n\n    accuracy                           0.47        19\n   macro avg       0.46      0.47      0.46        19\nweighted avg       0.47      0.47      0.46        19\n"
-    },
-    "StackingClassifier": {
-      "model": "StackingClassifier",
-      "accuracy": 0.5263157894736842,
-      "roc_auc": 0.43333333333333335,
-      "precision": 0.5384615384615384,
       "recall": 0.7,
-      "f1": 0.6086956521739131,
+      "f1": 0.5833333333333334,
       "confusion_matrix": [
         [
-          3,
-          6
+          2,
+          7
         ],
         [
           3,
           7
         ]
       ],
-      "classification_report": "              precision    recall  f1-score   support\n\n           0       0.50      0.33      0.40         9\n           1       0.54      0.70      0.61        10\n\n    accuracy                           0.53        19\n   macro avg       0.52      0.52      0.50        19\nweighted avg       0.52      0.53      0.51        19\n"
+      "classification_report": "              precision    recall  f1-score   support\n\n           0       0.40      0.22      0.29         9\n           1       0.50      0.70      0.58        10\n\n    accuracy                           0.47        19\n   macro avg       0.45      0.46      0.43        19\nweighted avg       0.45      0.47      0.44        19\n"
+    },
+    "StackingClassifier": {
+      "model": "StackingClassifier",
+      "accuracy": 0.47368421052631576,
+      "roc_auc": 0.4555555555555556,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5,
+      "confusion_matrix": [
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "classification_report": "              precision    recall  f1-score   support\n\n           0       0.44      0.44      0.44         9\n           1       0.50      0.50      0.50        10\n\n    accuracy                           0.47        19\n   macro avg       0.47      0.47      0.47        19\nweighted avg       0.47      0.47      0.47        19\n"
     }
   },
   "xgb_feature_importance": {
-    "restecg": 0.18481630086898804,
-    "trestbps": 0.10996833443641663,
-    "age": 0.1054454818367958,
-    "fbs": 0.08849228173494339,
-    "chol": 0.08725567162036896,
-    "cp": 0.08097119629383087,
-    "thalach": 0.06570113450288773,
-    "sex": 0.05901630222797394,
-    "oldpeak": 0.05586337298154831,
-    "thal": 0.052667226642370224,
-    "ca": 0.04758232459425926,
-    "exang": 0.040477264672517776,
-    "slope": 0.021743064746260643
+    "restecg": 0.11389073729515076,
+    "oldpeak": 0.0872725248336792,
+    "chol": 0.07703747600317001,
+    "age": 0.07521519809961319,
+    "thalach": 0.07181371003389359,
+    "trestbps": 0.06735452264547348,
+    "cp": 0.05653872340917587,
+    "sex": 0.0,
+    "fbs": 0.0,
+    "exang": 0.0,
+    "slope": 0.0,
+    "ca": 0.0,
+    "thal": 0.0
   }
 }

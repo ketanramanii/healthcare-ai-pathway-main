@@ -794,7 +794,7 @@
     // Helper: Open history page with user_id parameter
     function openHistory() {
       const userId = localStorage.getItem('user_id') || '';
-      window.location.href = `http://127.0.0.1:5501/template/health-history.html?user_id=${encodeURIComponent(userId)}`;
+      window.location.href = `http://127.0.0.1:5000/health-history?user_id=${encodeURIComponent(userId)}`;
     }
 
     // Helper: Build user data object for API

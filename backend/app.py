@@ -24,6 +24,7 @@ from health_risk_engine.engine import calculate_health_risk
 from health_risk_engine.explanation import explain_risk, generate_advanced_insights
 from health_risk_engine.report_storage import get_report_storage, get_activity_logger
 from health_risk_engine.pdf_generator import get_pdf_generator
+from health_risk_engine.pdf_parser import map_to_model_features
 from upload_routes import upload_bp
 
 # === Import validators for data quality ===
@@ -144,6 +145,12 @@ def notifications_center_page():
 @app.route('/login')
 def login_page():
     return _serve_health_template('login.html')
+
+
+@app.route('/health/template/emergency.html')
+@app.route('/emergency')
+def emergency_page():
+    return _serve_health_template('emergency.html')
 
 
 # === File Upload & Parsing API ===
@@ -505,6 +512,119 @@ def api_get_user_reports():
         return jsonify({"error": error_msg}), 500
 
 
+@app.route('/api/health-history', methods=['GET'])
+def api_health_history_summary():
+    """Return latest and previous health reports for dashboard summary cards."""
+    try:
+        user_id = request.args.get('user_id')
+        if not user_id:
+            return jsonify({"error": "user_id parameter is required"}), 400
+
+        storage = get_report_storage()
+        reports = storage.get_reports_by_user_id(user_id, limit=2)
+
+        return jsonify({
+            "user_id": user_id,
+            "latest": reports[0] if len(reports) >= 1 else None,
+            "previous": reports[1] if len(reports) >= 2 else None,
+            "count": len(reports)
+        })
+    except Exception as e:
+        error_msg = f"Error retrieving health history: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        return jsonify({"error": error_msg}), 500
+
+
+def _raw_chart_number(value):
+    """Return the raw numeric DB value, preserving missing/blank values as None."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        value = value.strip()
+        if not value:
+            return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _raw_bp_systolic(value):
+    """Extract systolic BP from raw DB values such as 120 or '120/80'."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        value = value.strip()
+        if not value:
+            return None
+        value = value.split('/', 1)[0].strip()
+    return _raw_chart_number(value)
+
+
+def _chart_sort_key(report):
+    created_at = report.get('created_at')
+    if not created_at:
+        return ''
+    return str(created_at)
+
+
+def _build_raw_chart_series(reports):
+    chart_data = {
+        "dates": [],
+        "risk_scores": [],
+        "glucose": [],
+        "bp_systolic": [],
+        "bmi": []
+    }
+
+    for report in sorted(reports, key=_chart_sort_key):
+        chart_data["dates"].append(report.get('created_at'))
+        # Keep risk score in decimal format (0-1 range) for proper scaling
+        # Display will format as percentages
+        chart_data["risk_scores"].append(_raw_chart_number(report.get('risk_score')))
+        chart_data["glucose"].append(_raw_chart_number(report.get('user_glucose')))
+        chart_data["bp_systolic"].append(_raw_bp_systolic(report.get('user_bp')))
+        chart_data["bmi"].append(_raw_chart_number(report.get('user_bmi')))
+
+    return chart_data
+
+
+@app.route('/api/dashboard/trends', methods=['GET'])
+@app.route('/api/health-trends', methods=['GET'])
+def api_raw_health_trends():
+    """Return raw DB health values as aligned arrays for chart plotting."""
+    try:
+        user_id = request.args.get('user_id')
+        if not user_id:
+            return jsonify({"error": "user_id parameter is required"}), 400
+
+        days = request.args.get('days', default=None, type=int)
+        storage = get_report_storage()
+        reports = storage.get_reports_by_user_id(user_id)
+
+        if days is not None:
+            from datetime import datetime, timedelta
+            cutoff_date = datetime.now() - timedelta(days=days)
+            filtered_reports = []
+            for report in reports:
+                created_at = report.get('created_at')
+                try:
+                    report_date = datetime.fromisoformat(str(created_at).replace('Z', '+00:00'))
+                    report_date = report_date.replace(tzinfo=None)
+                except (TypeError, ValueError):
+                    continue
+                if report_date >= cutoff_date:
+                    filtered_reports.append(report)
+            reports = filtered_reports
+
+        return jsonify(_build_raw_chart_series(reports))
+
+    except Exception as e:
+        error_msg = f"Error retrieving health trends: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        return jsonify({"error": error_msg}), 500
+
+
 @app.route('/api/compare-reports', methods=['GET'])
 def api_compare_reports():
     """Get comparison between last two reports for a user."""
@@ -777,6 +897,72 @@ def api_get_medications():
     
     except Exception as e:
         error_msg = f"Error fetching medications: {str(e)}"
+        print(f"[ERROR] {error_msg}")
+        return jsonify({"error": error_msg}), 500
+
+
+@app.route('/api/medications/today', methods=['GET'])
+def api_medications_today():
+    """Read-only list and summary of today's medication doses."""
+    try:
+        from datetime import datetime
+
+        user_id = request.args.get('user_id')
+        if not user_id:
+            return jsonify({"error": "user_id parameter is required"}), 400
+
+        storage = get_report_storage()
+        today = datetime.now().strftime('%Y-%m-%d')
+        current_time = datetime.now().strftime('%H:%M')
+
+        with sqlite3.connect(storage.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                """
+                SELECT
+                    m.id,
+                    m.user_id,
+                    m.medication_name,
+                    m.medication_name AS name,
+                    m.dosage,
+                    m.scheduled_time,
+                    m.scheduled_time AS time,
+                    m.frequency,
+                    m.notes,
+                    ? AS date,
+                    CASE WHEN mt.id IS NULL THEN 'pending' ELSE 'taken' END AS status,
+                    mt.taken_at
+                FROM medications m
+                LEFT JOIN medication_taken mt
+                  ON mt.medication_id = m.id
+                 AND mt.user_id = m.user_id
+                 AND mt.taken_date = ?
+                WHERE m.user_id = ?
+                ORDER BY
+                  CASE
+                    WHEN mt.id IS NULL AND m.scheduled_time >= ? THEN 0
+                    WHEN mt.id IS NULL THEN 1
+                    ELSE 2
+                  END,
+                  m.scheduled_time ASC
+                """,
+                (today, today, user_id, current_time),
+            ).fetchall()
+
+            medications = [dict(row) for row in rows]
+        pending = [med for med in medications if med.get('status') == 'pending']
+        next_medication = pending[0] if pending else None
+
+        return jsonify({
+            "success": True,
+            "medications": medications,
+            "next_medication": next_medication,
+            "remaining_doses": len(pending),
+            "date": today
+        })
+
+    except Exception as e:
+        error_msg = f"Error fetching today's medications: {str(e)}"
         print(f"[ERROR] {error_msg}")
         return jsonify({"error": error_msg}), 500
 
@@ -1829,6 +2015,12 @@ def _predict_for_model(model_name, data):
     inputs = data.get('inputs', {})
     if not isinstance(inputs, dict):
         return jsonify({"error": "'inputs' must be a dict"}), 400
+    if model_name == 'heart':
+        mapped_inputs = map_to_model_features(inputs)
+        inputs = {
+            **inputs,
+            **{key: value for key, value in mapped_inputs.items() if value is not None}
+        }
     
     # Build feature vector
         print(f"[DEBUG] Model: {model_name}, Input: {inputs}")
@@ -2175,91 +2367,49 @@ def generate_reminders():
 
 @app.route('/api/medications', methods=['GET', 'POST'])
 def manage_medications():
-    """Manage user medications (add, retrieve)."""
+    """Canonical DB-backed medication endpoint."""
     try:
-        user_id = request.args.get('user_id') or request.json.get('user_id') if request.method == 'POST' else None
-        
-        if not user_id:
-            user_id = 'default_user'
-        
-        meds_file = os.path.join(base_dir, f'medications_{user_id}.json')
-        
+        storage = get_report_storage()
+
         if request.method == 'GET':
-            if os.path.exists(meds_file):
-                with open(meds_file, 'r') as f:
-                    medications = json.load(f)
-            else:
-                medications = []
-            
+            user_id = request.args.get('user_id')
+            if not user_id:
+                return jsonify({"error": "user_id parameter is required"}), 400
+
+            medications = storage.get_user_medications(user_id)
             return jsonify({
                 'success': True,
                 'user_id': user_id,
-                'medications': medications
+                'medications': medications,
+                'count': len(medications)
             })
-        
-        elif request.method == 'POST':
-            data = request.get_json() or {}
-            action = data.get('action')
-            
-            # Load existing medications
-            if os.path.exists(meds_file):
-                with open(meds_file, 'r') as f:
-                    medications = json.load(f)
-            else:
-                medications = []
-            
-            if action == 'add':
-                med = {
-                    'id': str(int(time.time() * 1000)),
-                    'name': data.get('name'),
-                    'dosage': data.get('dosage'),
-                    'frequency': data.get('frequency'),
-                    'times': data.get('times', []),
-                    'created_at': time.strftime('%Y-%m-%d %H:%M:%S')
-                }
-                medications.append(med)
-                
-                with open(meds_file, 'w') as f:
-                    json.dump(medications, f, indent=2)
-                
-                return jsonify({
-                    'success': True,
-                    'message': f'Medication "{med["name"]}" added successfully',
-                    'medication': med
-                })
-            
-            elif action == 'delete':
-                med_id = data.get('id')
-                medications = [m for m in medications if m.get('id') != med_id]
-                
-                with open(meds_file, 'w') as f:
-                    json.dump(medications, f, indent=2)
-                
-                return jsonify({
-                    'success': True,
-                    'message': 'Medication removed'
-                })
-            
-            elif action == 'update_check':
-                med_id = data.get('id')
-                time_slot = data.get('time')
-                is_taken = data.get('taken')
-                
-                for med in medications:
-                    if med.get('id') == med_id:
-                        if 'checklist' not in med:
-                            med['checklist'] = {}
-                        med['checklist'][time_slot] = is_taken
-                
-                with open(meds_file, 'w') as f:
-                    json.dump(medications, f, indent=2)
-                
-                return jsonify({
-                    'success': True,
-                    'message': 'Medication marked'
-                })
-            
-            return jsonify({'error': 'Invalid action'}), 400
+
+        data = request.get_json() or {}
+        user_id = data.get('user_id')
+        medication_name = data.get('medication_name') or data.get('name')
+        dosage = data.get('dosage')
+        scheduled_time = data.get('scheduled_time') or data.get('time')
+
+        if not all([user_id, medication_name, dosage, scheduled_time]):
+            return jsonify({"error": "user_id, name, dosage, and time are required"}), 400
+
+        med_id = storage.add_medication(
+            user_id=user_id,
+            medication_name=medication_name,
+            dosage=dosage,
+            scheduled_time=scheduled_time,
+            frequency=data.get('frequency', 'daily'),
+            notes=data.get('notes')
+        )
+
+        if not med_id:
+            return jsonify({"success": False, "error": "Failed to add medication"}), 500
+
+        return jsonify({
+            'success': True,
+            'medication_id': med_id,
+            'message': f'Medication "{medication_name}" added successfully'
+        })
     
     except Exception as e:
         return jsonify({'error': str(e)}), 500

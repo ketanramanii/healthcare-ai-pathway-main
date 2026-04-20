@@ -282,13 +282,67 @@
     // Chart instances for cleanup
     let chartInstances = {};
 
-    // Create line chart
-    function createLineChart(canvasId, label, data, borderColor, backgroundColor) {
+    const CHART_RANGES = {
+      risk: { min: 0, max: 1 },
+      bp: { min: 80, max: 200 },
+      glucose: { min: 50, max: 200 },
+      bmi: { min: 10, max: 50 }
+    };
+
+    function roundToTwo(value) {
+      if (value === null || value === undefined || value === '') return null;
+      const number = Number(value);
+      if (!Number.isFinite(number)) return null;
+      return Number(number.toFixed(2));
+    }
+
+    function formatChartDate(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return value || '';
+      const month = date.getMonth() + 1;
+      const day = date.getDate();
+      const hour = date.getHours().toString().padStart(2, '0');
+      const min = date.getMinutes().toString().padStart(2, '0');
+      return `${month}/${day} ${hour}:${min}`;
+    }
+
+    function chartValues(values) {
+      return Array.isArray(values) ? values.map(roundToTwo) : [];
+    }
+
+    // Create line chart with dynamic Y-axis scaling
+    function createLineChart(canvasId, label, data, borderColor, backgroundColor, defaultYRange, chartType) {
       const ctx = document.getElementById(canvasId).getContext('2d');
       
       // Destroy existing chart if it exists
       if (chartInstances[canvasId]) {
         chartInstances[canvasId].destroy();
+      }
+
+      // Calculate dynamic Y-axis range from actual data
+      const validValues = data.values.filter(v => v !== null && v !== undefined);
+      let yMin, yMax;
+      
+      if (validValues.length > 0) {
+        const dataMin = Math.min(...validValues);
+        const dataMax = Math.max(...validValues);
+        const range = dataMax - dataMin;
+        const padding = Math.max(range * 0.15, 0.01); // 15% padding or minimum 0.01
+        
+        yMin = Math.max(dataMin - padding, defaultYRange.min);
+        yMax = Math.min(dataMax + padding, defaultYRange.max);
+        
+        // If all values are identical or range is too small, expand for visibility
+        const fullRange = defaultYRange.max - defaultYRange.min;
+        if ((yMax - yMin) / fullRange < 0.05) { // Less than 5% of full range
+          const mid = (yMin + yMax) / 2;
+          const expandPadding = fullRange * 0.1; // Expand by 10% of full range
+          yMin = Math.max(mid - expandPadding, defaultYRange.min);
+          yMax = Math.min(mid + expandPadding, defaultYRange.max);
+        }
+      } else {
+        yMin = defaultYRange.min;
+        yMax = defaultYRange.max;
       }
 
       const chart = new Chart(ctx, {
@@ -320,14 +374,44 @@
                 font: { size: 12, weight: '600' },
                 padding: 12,
               }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(0,0,0,0.7)',
+              titleColor: '#fff',
+              bodyColor: '#fff',
+              borderColor: borderColor,
+              borderWidth: 1,
+              padding: 12,
+              displayColors: true,
+              callbacks: {
+                label: function(context) {
+                  let value = context.parsed.y;
+                  if (value === null) return 'No data';
+                  // Format risk scores as percentages
+                  if (chartType === 'risk') {
+                    const percentage = (value * 100).toFixed(1);
+                    return label + ': ' + percentage + '%';
+                  }
+                  return label + ': ' + value.toFixed(2);
+                }
+              }
             }
           },
           scales: {
             y: {
               beginAtZero: false,
+              min: yMin,
+              max: yMax,
               ticks: {
                 color: 'rgba(255,255,255,0.7)',
-                font: { size: 11 }
+                font: { size: 11 },
+                callback: function(value) {
+                  // Format risk score Y-axis labels as percentages
+                  if (chartType === 'risk') {
+                    return (value * 100).toFixed(0) + '%';
+                  }
+                  return value.toFixed(0);
+                }
               },
               grid: {
                 color: 'rgba(255,255,255,0.1)',
@@ -352,63 +436,52 @@
       return chart;
     }
 
-    // Render charts from reports
-    function renderCharts(reports) {
-      if (!reports || reports.length < 2) {
+    // Render charts from raw API arrays
+    function renderCharts(chartData) {
+      const pointCount = Array.isArray(chartData?.dates) ? chartData.dates.length : 0;
+      if (pointCount < 3) {
         chartsContainer.style.display = 'none';
         chartsPlaceholder.style.display = 'block';
+        chartsPlaceholder.innerHTML = `
+          <i class="fas fa-chart-line" style="font-size: 2rem; opacity: 0.6;"></i>
+          <p style="margin: 12px 0 0 0;">At least 3 saved assessments are needed to show graphs</p>
+          <small style="color: rgba(255,255,255,0.6);">Your charts will appear here as more real health data is recorded.</small>
+        `;
         return;
       }
 
       chartsContainer.style.display = 'block';
       chartsPlaceholder.style.display = 'none';
 
-      // Sort reports by date (oldest first) - properly by timestamp
-      const sortedReports = [...reports].sort((a, b) => {
-        return new Date(a.created_at) - new Date(b.created_at);
-      });
+      const labels = chartData.dates.map(formatChartDate);
 
-      // Prepare data for each chart with proper date labels
-      const labels = sortedReports.map((r, i) => {
-        const date = new Date(r.created_at);
-        const month = date.getMonth() + 1;
-        const day = date.getDate();
-        const hour = date.getHours().toString().padStart(2, '0');
-        const min = date.getMinutes().toString().padStart(2, '0');
-        return `${month}/${day} ${hour}:${min}`;
-      });
-
-      // Risk Score Chart
+      // Risk Score Chart - displayed as percentage
       const riskScoreData = {
         labels: labels,
-        values: sortedReports.map(r => (r.risk_score || 0) * 100)
+        values: chartValues(chartData.risk_scores)
       };
-      createLineChart('riskScoreChart', 'Overall Risk Score (%)', riskScoreData, '#ff6b6b', 'rgba(255, 107, 107, 0.1)');
+      createLineChart('riskScoreChart', 'Overall Risk Score (%)', riskScoreData, '#ff6b6b', 'rgba(255, 107, 107, 0.1)', CHART_RANGES.risk, 'risk');
 
       // Glucose Chart
       const glucoseData = {
         labels: labels,
-        values: sortedReports.map(r => r.glucose || 0)
+        values: chartValues(chartData.glucose)
       };
-      createLineChart('glucoseChart', 'Glucose Level (mg/dL)', glucoseData, '#ffa94d', 'rgba(255, 169, 77, 0.1)');
+      createLineChart('glucoseChart', 'Glucose Level (mg/dL)', glucoseData, '#ffa94d', 'rgba(255, 169, 77, 0.1)', CHART_RANGES.glucose);
 
-      // Blood Pressure Chart (extract systolic)
+      // Blood Pressure Chart
       const bpData = {
         labels: labels,
-        values: sortedReports.map(r => {
-          if (!r.blood_pressure) return 0;
-          const bp = String(r.blood_pressure);
-          return parseFloat(bp.split('/')[0]) || 0;
-        })
+        values: chartValues(chartData.bp_systolic)
       };
-      createLineChart('bpChart', 'Blood Pressure - Systolic (mmHg)', bpData, '#4ecdc4', 'rgba(78, 205, 196, 0.1)');
+      createLineChart('bpChart', 'Blood Pressure - Systolic (mmHg)', bpData, '#4ecdc4', 'rgba(78, 205, 196, 0.1)', CHART_RANGES.bp);
 
       // BMI Chart
       const bmiData = {
         labels: labels,
-        values: sortedReports.map(r => r.bmi || 0)
+        values: chartValues(chartData.bmi)
       };
-      createLineChart('bmiChart', 'BMI (kg/m²)', bmiData, '#a8dadc', 'rgba(168, 218, 220, 0.1)');
+      createLineChart('bmiChart', 'BMI (kg/m²)', bmiData, '#a8dadc', 'rgba(168, 218, 220, 0.1)', CHART_RANGES.bmi);
     }
 
     // Format risk value for display
@@ -442,11 +515,23 @@
       
       const heartRisk = formatRiskValue(report.heart_risk);
       const diabetesRisk = formatRiskValue(report.diabetes_risk);
-      // Handle numeric overall_risk values
+      
+      // Format overall risk score - get numeric value and percentage
+      let overallRiskPercent = '';
+      let overallRiskLabel = 'Unknown';
       const overallRiskValue = report.overall_risk;
-      const overallRisk = typeof overallRiskValue === 'number' 
-        ? (overallRiskValue >= 0.6 ? 'High' : overallRiskValue >= 0.3 ? 'Moderate' : 'Low')
-        : (overallRiskValue || 'Unknown');
+      
+      if (typeof overallRiskValue === 'number') {
+        // If it's already a number in 0-1 range, convert to percentage
+        const riskPercent = overallRiskValue <= 1 ? overallRiskValue * 100 : overallRiskValue;
+        overallRiskPercent = riskPercent.toFixed(1) + '%';
+        overallRiskLabel = riskPercent >= 60 ? 'High' : riskPercent >= 30 ? 'Moderate' : 'Low';
+      } else if (report.risk_score !== undefined && report.risk_score !== null) {
+        // Fallback to risk_score if available
+        const riskPercent = report.risk_score <= 1 ? report.risk_score * 100 : report.risk_score;
+        overallRiskPercent = riskPercent.toFixed(1) + '%';
+        overallRiskLabel = riskPercent >= 60 ? 'High' : riskPercent >= 30 ? 'Moderate' : 'Low';
+      }
       
       return `
         <div class="report-item">
@@ -458,7 +543,8 @@
               <div class="report-risk">
                 <i class="fas fa-heart" style="color: #ff6b6b;"></i> Heart: ${heartRisk} | 
                 <i class="fas fa-tint" style="color: #ffa94d;"></i> Diabetes: ${diabetesRisk} | 
-                <strong style="color: ${getRiskColor(report.overall_risk)};margin-left: 8px;">${overallRisk}</strong>
+                <i class="fas fa-exclamation-circle" style="color: #ff6b6b;"></i> 
+                <strong style="color: ${getRiskColor(overallRiskValue)};margin-left: 8px;">Risk: ${overallRiskPercent} (${overallRiskLabel})</strong>
               </div>
             </div>
             <div class="report-actions">
@@ -496,9 +582,9 @@
       // Render trends with comparison data
       let html = '<div class="section-title">Comparison with Previous Report</div>';
       const trendData = [
-        { key: 'risk_change', label: 'Risk Score', unit: '%' },
-        { key: 'glucose_change', label: 'Glucose', unit: '' },
-        { key: 'bp_change', label: 'Blood Pressure', unit: '' },
+        { key: 'risk_change', label: 'Risk Score', unit: '' },
+        { key: 'glucose_change', label: 'Glucose Level', unit: '' },
+        { key: 'bp_change', label: 'Blood Pressure (Systolic)', unit: '' },
         { key: 'bmi_change', label: 'BMI', unit: '' }
       ];
 
@@ -516,7 +602,7 @@
             <div class="trend-label">
               <span class="trend-arrow ${arrowClass}">${arrow}</span>${trend.label}
             </div>
-            <div style="color: #fff; font-weight: 600;">${value}${trend.unit}</div>
+            <div style="color: #fff; font-weight: 600;">${value}</div>
           </div>
         `;
       }
@@ -583,6 +669,7 @@
               <p style="font-size: 0.95rem;">Trends will appear once you have multiple saved assessments.</p>
             </div>
           `;
+          renderCharts(null);
           return;
         }
 
@@ -593,8 +680,18 @@
         }
         reportsList.innerHTML = reportsHtml;
 
-        // Render charts for all reports
-        renderCharts(reports);
+        // Render charts from raw API values
+        try {
+          const trendsResponse = await fetch(BACKEND_URL + `/api/dashboard/trends?user_id=${encodeURIComponent(userId)}`);
+          if (!trendsResponse.ok) {
+            throw new Error(`Trends error: ${trendsResponse.status}`);
+          }
+          const chartData = await trendsResponse.json();
+          renderCharts(chartData);
+        } catch (chartError) {
+          console.error('Failed to load chart data:', chartError);
+          renderCharts(null);
+        }
 
         // Load trends from reports - find first pair with different values
         if (reports.length >= 2) {
@@ -634,15 +731,28 @@
               comparison.risk_change = `${delta > 0 ? '+' : ''}${delta}%`;
             }
             
-            const lastGlucose = (lastReport.glucose || 0);
-            const prevGlucose = (previousReport.glucose || 0);
+            const lastGlucose = (lastReport.user_glucose || 0);
+            const prevGlucose = (previousReport.user_glucose || 0);
             if (lastGlucose !== prevGlucose) {
               const delta = (lastGlucose - prevGlucose).toFixed(0);
-              comparison.glucose_change = `${delta > 0 ? '+' : ''}${delta}`;
+              comparison.glucose_change = `${delta > 0 ? '+' : ''}${delta} mg/dL`;
             }
             
-            const lastBmi = (lastReport.bmi || 0);
-            const prevBmi = (previousReport.bmi || 0);
+            // Extract systolic BP
+            const extractSystolic = (bp) => {
+              if (!bp) return 0;
+              const str = String(bp);
+              return parseFloat(str.split('/')[0]) || 0;
+            };
+            const lastBp = extractSystolic(lastReport.user_bp);
+            const prevBp = extractSystolic(previousReport.user_bp);
+            if (lastBp !== prevBp && lastBp !== 0 && prevBp !== 0) {
+              const delta = (lastBp - prevBp).toFixed(0);
+              comparison.bp_change = `${delta > 0 ? '+' : ''}${delta} mmHg`;
+            }
+            
+            const lastBmi = (lastReport.user_bmi || 0);
+            const prevBmi = (previousReport.user_bmi || 0);
             if (lastBmi !== prevBmi) {
               const delta = (lastBmi - prevBmi).toFixed(1);
               comparison.bmi_change = `${delta > 0 ? '+' : ''}${delta}`;
